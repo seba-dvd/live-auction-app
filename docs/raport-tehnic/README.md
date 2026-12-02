@@ -23,6 +23,8 @@
 | [src/](src/) | sursele Markdown, câte un fișier per capitol; **aici se editează** |
 | [document.toml](document.toml) | titlul, coperta, ordinea capitolelor |
 
+> **02.12.2026 — termen nou, diseară.** Instrucțiunile de revizuire, cu observațiile pe fiecare capitol: [GHID-REVIZUIRE.md](GHID-REVIZUIRE.md).
+
 ## Capitole, responsabili, termene
 
 | Nr. | Capitol | Fișier sursă | Responsabil | Cerință curs | Draft gata până la |
