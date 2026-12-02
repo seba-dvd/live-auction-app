@@ -15,6 +15,8 @@ Fiecare microserviciu are aceeași structură de pachete sub `ro.unitbv.liveauct
 
 **Ce arată diagramele:** pentru lizibilitate, diagramele prezintă **entitățile și serviciile principale**. Controller-ele doar validează cererea și deleagă serviciului, iar repository-urile sunt interfețe Spring Data standard, așa că sunt omise unde nu aduc informație nouă.
 
+**Stadiul:** diagramele arată clasele așa cum au fost proiectate. Codul lor se scrie în S2–S3, iar diagramele vor fi actualizate după implementare.
+
 **Notația este cea din curs:**
 - trei compartimente: nume, atribute, operații;
 - vizibilitate `+` / `-` / `#`;

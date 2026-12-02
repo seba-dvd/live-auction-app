@@ -18,10 +18,10 @@ Tabelul: Comparația modelelor de dezvoltare
 | DevOps | integrare și livrare continuă, automatizare, responsabilitate comună pentru operare | complementar: practicile DevOps (CI/CD, Docker) sunt folosite în interiorul sprinturilor Scrum |
 | Rapid Application Development | prototipare rapidă, implicarea intensă a utilizatorului | parțială: lipsesc procesele pentru coordonarea a 5 persoane |
 
-**Decizia:** echipa folosește **Scrum** pentru organizarea muncii și **practici DevOps** pentru calitatea tehnică: integrare continuă, containere, livrare automată în cloud. Scrum oferă:
+**Decizia:** echipa folosește **Scrum** pentru organizarea muncii și **practici DevOps** pentru calitatea tehnică: integrare continuă, containere și livrare automată în cloud (planificată pentru S3–S4). Scrum oferă:
 - un increment demonstrabil la fiecare două săptămâni;
 - un backlog prioritizat de Product Owner;
-- ceremonii care fac vizibile blocajele.
+- puncte regulate de sincronizare care fac vizibile blocajele.
 
 Aceste lucruri sunt esențiale într-o echipă studențească, în care membrii lucrează în paralel și asincron.
 
@@ -34,18 +34,20 @@ Aceste lucruri sunt esențiale într-o echipă studențească, în care membrii 
 
 Rolurile suplimentare cerute de disciplină (Project Manager, Technical Lead, DevOps Engineer) sunt descrise în capitolul 3.
 
+Evenimentele Scrum sunt adaptate la programul echipei și la ritmul ședințelor de laborator, accentul fiind pus pe comunicarea asincronă în chat și pe sincronizările de la începutul și finalul sprinturilor.
+
 Tabelul: Evenimentele Scrum adaptate proiectului
 
 | Eveniment | Când | Durată | Rezultat |
 |---|---|---|---|
-| Sprint planning | prima zi a sprintului | 45 min | obiectivul sprintului; issues alese din backlog și atribuite (milestone-ul sprintului) |
-| Daily stand-up | zilnic, asincron, în chatul echipei, până la 22:00 | 2–3 min / membru | mesajul „Ieri / Azi / Blocaje”; Scrum Master-ul urmărește blocajele |
-| Sprint review | ultima zi a sprintului | 25 min | demonstrarea incrementului; Product Owner-ul acceptă sau respinge poveștile |
-| Retrospectiva | după review | 20 min | o acțiune concretă de îmbunătățire pentru sprintul următor |
+| Sprint planning | la începutul sprintului (la laborator sau online) | 30–45 min | obiectivul sprintului; issues alese din backlog și atribuite în milestone-ul sprintului |
+| Sincronizare asincronă (stand-up) | pe parcursul sprintului, în chatul echipei, ori de câte ori apar progrese sau blocaje | 2–3 min / membru | actualizări scurte despre stadiul sarcinilor și semnalarea blocajelor către Scrum Master |
+| Sprint review | la finalul sprintului | 20–25 min | verificarea incrementului și a livrabilelor față de criteriile de acceptanță |
+| Retrospectiva | la finalul sprintului, după review | 15–20 min | identificarea blocajelor apărute și ajustarea modului de lucru pentru sprintul următor |
 
 **Artefacte:**
 - **Product backlog:** issues GitHub de tip `type:story`, cu criterii de acceptanță „Dat fiind / Când / Atunci” și prioritate MoSCoW.
-- **Sprint backlog:** issues-urile din milestone-ul sprintului, vizibile pe board-ul GitHub Project.
+- **Sprint backlog:** issues-urile din milestone-ul sprintului curent, urmărite prin milestone-urile și etichetele GitHub (`owner:*`, `area:*`, `priority:*`).
 - **Incrementul:** codul integrat pe ramura `main` la finalul sprintului, marcat cu tag-ul `v0.<sprint>.0`.
 
 **Definition of Done.** O sarcină este gata când:
@@ -64,7 +66,7 @@ Tabelul: Calendarul sprinturilor
 |---|---|---|
 | S0, Pregătire | 28.10 – 08.11.2026 | mediul de lucru funcțional pentru toți; tema și rolurile prezentate |
 | S1, Design și fundații | 09.11 – 22.11.2026 | diagrame UML, baza de date, contracte API v1, entități, autentificare |
-| S2, Fluxuri de bază | 23.11 – 06.12.2026 | licitații, licitare cu rezervarea fondurilor, WebSocket; Raport Tehnic (30.11) |
+| S2, Fluxuri de bază | 23.11 – 06.12.2026 | licitații, licitare cu rezervarea fondurilor, WebSocket; Raport Tehnic (02.12) |
 | S3, Timp real și integrare | 07.12 – 20.12.2026 | anti-sniping, decontare, notificări, pagina live, Postman |
 | S4, Cloud și final | 04.01 – 17.01.2027 | implementare în cloud, livrare automată, teste, demonstrație |
 
@@ -86,7 +88,7 @@ Tabelul: Instrumentele folosite în procesul de dezvoltare
 
 | Scop | Instrument |
 |---|---|
-| Cod, revizuiri, sarcini, board | GitHub (repository, pull requests, Issues, Projects) |
+| Cod, revizuiri, sarcini | GitHub (repository, pull requests, Issues, Milestones) |
 | Integrare continuă și livrare | GitHub Actions, GitHub Container Registry |
 | Dezvoltare backend | IntelliJ IDEA, JDK 21, Maven Wrapper |
 | Dezvoltare front-end | Node.js 24 LTS, Vite, VS Code / IntelliJ |

@@ -1,7 +1,7 @@
 @startuml use-case
 !pragma layout smetana
 !include _style.puml
-title Diagrama cazurilor de utilizare — Live Auction App\n<size:11>DRAFT — responsabil: A</size>
+title Diagrama cazurilor de utilizare — Live Auction App
 left to right direction
 
 actor "Vizitator" as Guest

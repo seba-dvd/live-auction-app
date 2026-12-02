@@ -3,7 +3,7 @@
 !include ../uml/_style.puml
 hide circle
 hide empty members
-title Structura bazei de date — vedere de ansamblu (database-per-service)\n<size:11>DRAFT — responsabil: K. Linie continuă = cheie străină; linie punctată = referință logică între scheme (fără FK)</size>
+title Structura bazei de date — vedere de ansamblu (database-per-service)\n<size:11>responsabil: K. Linie continuă = cheie străină; linie punctată = referință logică între scheme (fără FK)</size>
 
 package "user_db (user-service)" {
   entity "users" as users {

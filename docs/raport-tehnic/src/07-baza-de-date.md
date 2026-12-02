@@ -1,3 +1,4 @@
+Markdown
 <!-- Responsabil: K. Cerința (c) a disciplinei: structura bazei de date și relațiile dintre tabele. Sursă: docs/database/README.md. -->
 
 # Structura bazei de date
@@ -97,8 +98,8 @@ Tabelul: Cum protejează schema operațiile critice
 - Hibernate doar **validează** schema (`ddl-auto: validate`), deci nu o modifică niciodată.
 
 **Reguli de versionare:**
-- prima versiune (`V1__init.sql`) poate fi modificată până la 30.11.2026;
-- după această dată, orice schimbare se face printr-o migrație nouă (`V2__…`), ca bazele de date ale colegilor să nu devină incompatibile.
+- prima versiune (`V1__init.sql`) a fost înghețată la 30.11.2026;
+- orice schimbare ulterioară se face printr-o migrație nouă (`V2__…`), ca bazele de date ale colegilor să nu devină incompatibile.
 
 Exemplul de mai jos este migrația care creează tabelul de stare al licitării.
 
@@ -113,8 +114,3 @@ CREATE TABLE auction_bid_state (
     CONSTRAINT ck_auction_bid_state_leader CHECK ((bid_count = 0 AND highest_amount IS NULL AND highest_bidder_id IS NULL)
         OR (bid_count > 0 AND highest_amount IS NOT NULL AND highest_bidder_id IS NOT NULL))
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
-```
-
-Codul: Migrația Flyway pentru tabelul auction_bid_state (bidding-service)
-
-**Crearea schemelor și a utilizatorilor:** la prima pornire a containerului MySQL, scriptul `db/init/01-init.sh` creează cele trei scheme și câte un utilizator per serviciu. Fiecare utilizator are drepturi doar pe schema proprie.

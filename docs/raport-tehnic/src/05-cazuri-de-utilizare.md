@@ -2,6 +2,8 @@
 
 # Diagrama cazurilor de utilizare
 
+Capitolul descrie cazurile de utilizare **proiectate**. Implementarea cazurilor principale (plasarea ofertei, crearea și închiderea licitației) urmează în S2–S3, conform backlog-ului produsului.
+
 ## Actori
 
 Tabelul: Actorii sistemului
@@ -25,6 +27,8 @@ Relațiile speciale din diagramă:
 - **„Prelungire anti-sniping” extinde „Plasare ofertă”:** extensia are loc doar dacă oferta este plasată în ultimele 30 de secunde.
 - **„Încărcare fotografii” extinde „Creare licitație”:** vânzătorul poate adăuga fotografii, dar nu este obligat.
 - **„Închidere licitație” include „Decontare”:** câștigătorul plătește, vânzătorul încasează.
+
+Nu toate cazurile din diagramă fac parte din MVP. „Gestionare profil” are prioritatea Could (S4), iar „Alimentare portofel (demo)”, „Încărcare fotografii”, notificările și listele personale („Vizualizare licitațiile mele” și „Vizualizare ofertele mele”) au prioritatea Should, conform `docs/product/backlog.md`.
 
 ## Descrierea cazurilor principale
 
