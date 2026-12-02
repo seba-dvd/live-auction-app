@@ -2,6 +2,8 @@
 
 # Arhitectura sistemului
 
+Acest capitol descrie arhitectura proiectată. Scheletul celor cinci servicii, Docker Compose și CI-ul există deja. Implementarea plasării ofertelor, a ciclului de viață al licitației și a notificărilor urmează în S2–S3.
+
 ## Stilul arhitectural
 
 Aplicația are o **arhitectură cu microservicii** [3], [4]:
@@ -12,7 +14,7 @@ Arhitectura de referință prezentată la curs [1] mai conține Config Server, S
 - cele cinci servicii au adrese fixe în rețeaua Docker Compose, iar numele DNS ale containerelor înlocuiesc service discovery;
 - configurația vine din variabile de mediu.
 
-Decizia este documentată în tabelul alternativelor de la secțiunea 4.6.
+Decizia este documentată în tabelul alternativelor de la secțiunea 4.7.
 
 ## Componentele sistemului
 
@@ -147,7 +149,7 @@ Tabelul: Tehnologiile folosite
 | Limbaj backend | Java (Eclipse Temurin) | 21 LTS |
 | Framework backend | Spring Boot (Web MVC, Data JPA, Security, Validation, Actuator, WebSocket) | 4.1.2 |
 | Gateway | Spring Cloud Gateway Server WebFlux | Spring Cloud 2025.1.4 |
-| Persistență | Hibernate ORM, Flyway, MySQL | 7.4, 11, 8.4 |
+| Persistență | Hibernate ORM, Flyway, MySQL | 7.4, 12, 8.4 |
 | Documentarea API-ului | springdoc-openapi (Swagger UI) | 3.2.0 |
 | Front-end | React, TypeScript, Vite, React Router, STOMP.js | 19, 7.0, 8, 7.18, 7.5 |
 | Containere | Docker, Docker Compose, nginx | Compose v2, nginx 1.30 |
