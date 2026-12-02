@@ -106,3 +106,43 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 - **Commits and PRs:** Conventional Commits with scope (`feat(bidding): add bid history endpoint`). The PR body contains `Closes #<issue>`. Merge commits only.
 - **After every merge into `develop`:** `git fetch origin && git merge origin/develop` on your branch.
 - **Never** commit `.env`, secrets or tokens, and never force-push.
+
+## Echipa și decizii
+
+| ID | Membru | GitHub |
+|---|---|---|
+| D | Pilat David Sebastian | `seba-dvd` |
+| M | Mituleci Tudor | `TudorMituleci` |
+| K | Kubanda Andrei | `KubandaAndrei` |
+| A | Nicolescu Andreas | `AndreasNicolescu` |
+| R | Luncașu Răzvan | `adevaratulrazvanlrs` (dedus din singura invitație în așteptare; de confirmat cu David) |
+
+- 2026-11-26 — numele membrilor în README, ghiduri, Cartă, Raport și pe copertele Word; CODEOWNERS activat; toate cele 131 de issues deschise asignate (D 28, M 20, K 23, A 40, R 20) (David).
+- 2026-11-26 — pe sarcinile notate ale lui D, **David scrie codul**, iar asistentul explică pe pași, cu fragmente parțiale, și face review. Documentația (Raport, ghiduri) o poate redacta asistentul (David).
+- 2026-11-26 — David lucrează în **VS Code** (Extension Pack for Java, JDK 21) și prezintă la final în **IntelliJ**; instrucțiunile de rulare se dau pentru VS Code (David).
+- 2026-11-26 — Raportul cap. 9–10 descrie securitatea ca „proiectată” și are tabele de stadiu datate 26.11 (David).
+
+## Capcane cunoscute
+
+- **Enum-uri JPA pe MySQL:** Hibernate 7 mapează `@Enumerated(EnumType.STRING)` implicit pe tipul MySQL `ENUM`, iar coloanele noastre sunt `VARCHAR(20)` → `ddl-auto: validate` pică. Se pune `@JdbcTypeCode(SqlTypes.VARCHAR)` pe câmp.
+- Testele din `user-service` rulează pe H2 cu `create-drop` și Flyway oprit (`application-test.yml`), deci `V1__init.sql` (CHECK-uri, unicități) nu e verificat în CI; `ddl-auto: validate` poate pica abia în Docker.
+- `user-service/src/main/resources/application.yml` are o valoare implicită publică pentru `JWT_SECRET`; un JAR pornit fără variabilă rulează cu ea.
+- `scripts/github/setup.sh` are `"required_status_checks": null`: CI-ul nu blochează merge-ul, deși `CONTRIBUTING.md` cere aprobare.
+- Cap. 9 din Raportul Tehnic descrie modelul de securitate proiectat; tabelul „Stadiul implementării” (cap. 9) și „Stadiul la data predării” (cap. 10) trebuie actualizate când se termină D-S1-02…06. În cod, gateway-ul are încă `anyExchange().permitAll()`.
+
+- **Ramurile au divergat:** PR #144 (`d/user-gateway` → `main`, contrar regulii) a intrat în `main` pe 26.11, deci `main` are 7 commit-uri care lipsesc din `develop`. Se rezolvă cu un PR `d/user-gateway` → `develop`.
+- **Unelte locale:** hook-ul GateGuard cere, la prima modificare a fiecărui fișier și la comenzile Bash „distructive”, referințele, scopul și instrucțiunea citată; în PowerShell, `gh ... --jq '...'` se strică la ghilimele, deci `gh` cu `--jq` se rulează din Bash.
+
+## Unde am rămas
+
+Actualizat 2026-11-26, în sprintul S2 (23.11–06.12).
+
+- Raportul cap. 9–10 rescris și comis (`3e44919`, urcat pe `d/user-gateway`); Word/PDF regenerate. Predare: intern 27.11, **30.11.2026**.
+- **D-S1-01 (#5) în lucru, scris de David:** `Role` și `TransactionType` sunt gata și corecte. `User.java` e început, dar incomplet: lipsesc import-urile, câmpurile `email`, `passwordHash`, `displayName`, constructorul public, getterii și setterii `setEmail`/`setDisplayName` (fișierele nu sunt comise).
+- Docker merge (MySQL din Compose rulează `healthy`); Spring Boot Extension Pack pentru VS Code nu e instalat încă.
+- Ramurile `m/bidding`, `k/auction`, `a/frontend`, `r/devops` n-au lucru peste schelet. Tag-ul `v0.1.0` nu există.
+- **Următorul pas:** David termină `User.java` și cere review; apoi `Wallet`, `WalletTransaction`, cele 3 repository-uri, pornirea pe MySQL (`./mvnw spring-boot:run` din `user-service`), `./mvnw -B verify`, commit `feat(user): ...`.
+- **De confirmat:** username-ul GitHub al lui Răzvan; PR-ul `d/user-gateway` → `develop` pentru sincronizare.
+
+Istoricul sesiunilor: `docs/jurnal.md`.
+
