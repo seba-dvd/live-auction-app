@@ -3,7 +3,7 @@
 !include ../uml/_style.puml
 hide circle
 hide empty members
-title Schema auction_db — diagrama entitate-relație\n<size:11>DRAFT — responsabil: K. * = NOT NULL</size>
+title Schema auction_db — diagrama entitate-relație\n<size:11>responsabil: K. * = NOT NULL</size>
 
 entity "items" as items {
   * id : BIGINT <<PK>>
