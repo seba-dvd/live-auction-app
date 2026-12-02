@@ -68,9 +68,9 @@ Tabelul: Funcționalitățile aplicației
 3. Bogdan și un al treilea utilizator licitează alternativ. Prețul și istoricul se actualizează instantaneu în ambele browsere. Cel depășit primește notificarea „Ai fost depășit”, iar banii lui se eliberează.
 4. Cu 10 secunde înainte de final, Bogdan licitează. Licitația se prelungește cu 30 de secunde, iar cronometrul se actualizează la toți.
 5. La expirare, licitația se închide automat:
-  - Bogdan plătește și primește „Ai câștigat”;
-  - Ana încasează și primește „Licitația ta s-a vândut”;
-  - istoricele tranzacțiilor arată plata și încasarea.
+   - Bogdan plătește și primește „Ai câștigat”;
+   - Ana încasează și primește „Licitația ta s-a vândut”;
+   - istoricele tranzacțiilor arată plata și încasarea.
 
 ## Cerințe nefuncționale
 
