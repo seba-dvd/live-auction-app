@@ -121,6 +121,7 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 - 2026-11-26 — pe sarcinile notate ale lui D, **David scrie codul**, iar asistentul explică pe pași, cu fragmente parțiale, și face review. Documentația (Raport, ghiduri) o poate redacta asistentul (David).
 - 2026-11-26 — David lucrează în **VS Code** (Extension Pack for Java, JDK 21) și prezintă la final în **IntelliJ**; instrucțiunile de rulare se dau pentru VS Code (David).
 - 2026-11-26 — Raportul cap. 9–10 descrie securitatea ca „proiectată” și are tabele de stadiu datate 26.11 (David).
+- 2026-12-02 — termenul Raportului a fost amânat de coordonator pentru **02.12 seara**; colegii își revizuiesc capitolele până la **20:00**, D asamblează până la 22:00. Instrucțiunile: `docs/raport-tehnic/GHID-REVIZUIRE.md` + comentarii în #42, #64, #85, #105 (David).
 
 ## Capcane cunoscute
 
@@ -130,19 +131,20 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 - `scripts/github/setup.sh` are `"required_status_checks": null`: CI-ul nu blochează merge-ul, deși `CONTRIBUTING.md` cere aprobare.
 - Cap. 9 din Raportul Tehnic descrie modelul de securitate proiectat; tabelul „Stadiul implementării” (cap. 9) și „Stadiul la data predării” (cap. 10) trebuie actualizate când se termină D-S1-02…06. În cod, gateway-ul are încă `anyExchange().permitAll()`.
 
-- **Ramurile au divergat:** PR #144 (`d/user-gateway` → `main`, contrar regulii) a intrat în `main` pe 26.11, deci `main` are 7 commit-uri care lipsesc din `develop`. Se rezolvă cu un PR `d/user-gateway` → `develop`.
 - **Unelte locale:** hook-ul GateGuard cere, la prima modificare a fiecărui fișier și la comenzile Bash „distructive”, referințele, scopul și instrucțiunea citată; în PowerShell, `gh ... --jq '...'` se strică la ghilimele, deci `gh` cu `--jq` se rulează din Bash.
 
 ## Unde am rămas
 
-Actualizat 2026-11-26, în sprintul S2 (23.11–06.12).
+Actualizat 2026-12-02, în sprintul S2 (23.11–06.12).
 
-- Raportul cap. 9–10 rescris și comis (`3e44919`, urcat pe `d/user-gateway`); Word/PDF regenerate. Predare: intern 27.11, **30.11.2026**.
+- **Raportul Tehnic se predă diseară (02.12).** Conținutul acoperă toate cerințele cursului (a)–(d). Colegii revizuiesc capitolele până la 20:00 (PR spre `develop` sau text în issue); D face apoi `git merge origin/develop`, `bash tools/docgen/build.sh raport`, verifică și predă.
+- **De făcut de D înainte de asamblare:** cap. 10, rândul S2 („Raportul Tehnic (30.11)”) → data nouă; tabelele de stadiu din cap. 9–10 datate 26.11 → 02.12; recitirea `95-rezumat.md` și `96-abstract.md` („proiectat” vs „implementat”); formatul cerut (.docx/.pdf) de confirmat cu coordonatorul.
+- `develop` e sincronizat cu `main` (PR #146, 02.12).
 - **D-S1-01 (#5) în lucru, scris de David:** `Role` și `TransactionType` sunt gata și corecte. `User.java` e început, dar incomplet: lipsesc import-urile, câmpurile `email`, `passwordHash`, `displayName`, constructorul public, getterii și setterii `setEmail`/`setDisplayName` (fișierele nu sunt comise).
 - Docker merge (MySQL din Compose rulează `healthy`); Spring Boot Extension Pack pentru VS Code nu e instalat încă.
 - Ramurile `m/bidding`, `k/auction`, `a/frontend`, `r/devops` n-au lucru peste schelet. Tag-ul `v0.1.0` nu există.
 - **Următorul pas:** David termină `User.java` și cere review; apoi `Wallet`, `WalletTransaction`, cele 3 repository-uri, pornirea pe MySQL (`./mvnw spring-boot:run` din `user-service`), `./mvnw -B verify`, commit `feat(user): ...`.
-- **De confirmat:** username-ul GitHub al lui Răzvan; PR-ul `d/user-gateway` → `develop` pentru sincronizare.
+- **De confirmat:** username-ul GitHub al lui Răzvan.
 
 Istoricul sesiunilor: `docs/jurnal.md`.
 
