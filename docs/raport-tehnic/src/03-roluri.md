@@ -37,7 +37,7 @@ Tabelul: Membrii echipei, rolurile și componentele deținute
 
 **Scrum Master (K)**
 - Facilitează sprint planning, sprint review și retrospectiva.
-- Urmărește stand-up-ul asincron zilnic și ține la zi board-ul GitHub Project.
+- Urmărește stand-up-ul asincron zilnic și ține la zi milestone-urile și etichetele issues-urilor din sprint.
 - Identifică blocajele și le escaladează către Project Manager.
 - Finalizează designul bazei de date împreună cu proprietarii serviciilor.
 

@@ -1,4 +1,4 @@
-<!-- Responsabil: A (Product Owner). Draft v0.1 generat la bootstrap: verifică, completează, actualizează. -->
+<!-- Responsabil: A (Product Owner). Versiune revizuită la 02.12.2026. -->
 
 # Descrierea aplicației
 
@@ -35,13 +35,17 @@ Licitațiile online sunt un mecanism de vânzare în care prețul se formează p
 
 ## Funcționalități principale
 
+Funcționalitățile de mai jos sunt cele proiectate pentru aplicație. Implementarea lor urmează în sprinturile S1–S4, conform backlog-ului produsului (`docs/product/backlog.md`). Prioritățile respectă metoda MoSCoW: **Must** (necesară pentru MVP), **Should** (importantă, dar MVP-ul funcționează și fără ea) și **Could** (dacă rămâne timp).
+
 Tabelul: Funcționalitățile aplicației
 
 | Funcționalitate | Descriere | Prioritate |
 |---|---|---|
 | Înregistrare și autentificare | cont nou cu 1000 de monede bonus; autentificare cu username sau email; token JWT valabil 60 de minute | Must |
-| Portofel | sold, sumă rezervată, sumă disponibilă; istoricul tranzacțiilor; alimentare demo | Must |
-| Creare licitație | titlu, descriere, până la 5 fotografii, preț de pornire, increment minim, început și sfârșit | Must |
+| Portofel | sold, sumă rezervată, sumă disponibilă; istoricul tranzacțiilor | Must |
+| Alimentare demo | alimentarea portofelului cu o sumă între 1 și 10000 de monede, pentru testare | Should |
+| Creare licitație | titlu, descriere, preț de pornire, increment minim, început și sfârșit | Must |
+| Fotografii pentru licitație | până la 5 fotografii per licitație (jpeg, png sau webp, maximum 5 MB fiecare) | Should |
 | Răsfoire licitații | liste separate pentru licitațiile programate, active și încheiate, cu paginare | Must |
 | Licitare live | ofertă minimă calculată automat; preț, istoric și cronometru actualizate fără reîncărcare | Must |
 | Rezervarea fondurilor | oferta rezervă suma; depășirea o eliberează; oferta proprie mărită își actualizează rezervarea | Must |
@@ -49,6 +53,7 @@ Tabelul: Funcționalitățile aplicației
 | Închidere automată | câștigătorul plătește, vânzătorul încasează, celelalte rezervări se eliberează | Must |
 | Notificări | „Ai fost depășit”, „Ai câștigat”, „Licitația ta s-a vândut” | Should |
 | Licitațiile și ofertele mele | listele personale ale utilizatorului | Should |
+| Funcționalități opționale | editarea profilului, anularea unei licitații programate, căutarea după titlu | Could |
 
 ## Utilizatori și scenariu de utilizare
 
@@ -57,7 +62,7 @@ Tabelul: Funcționalitățile aplicației
 - **Utilizatorul autentificat** poate fi, în același timp, **vânzător** (își creează licitațiile) și **licitant** (licitează la licitațiile altora).
 - **Planificatorul** este un actor de sistem: pornește și închide licitațiile la momentele stabilite.
 
-**Scenariul de demonstrație** (două browsere):
+**Scenariul de demonstrație** (scenariu țintă pentru versiunea finală, rulat în două browsere):
 1. Ana și Bogdan își creează conturi. Fiecare primește 1000 de monede.
 2. Ana creează o licitație de 3 minute pentru un aparat foto, cu prețul de pornire 100.
 3. Bogdan și un al treilea utilizator licitează alternativ. Prețul și istoricul se actualizează instantaneu în ambele browsere. Cel depășit primește notificarea „Ai fost depășit”, iar banii lui se eliberează.
@@ -68,6 +73,8 @@ Tabelul: Funcționalitățile aplicației
    - istoricele tranzacțiilor arată plata și încasarea.
 
 ## Cerințe nefuncționale
+
+Cerințele de mai jos sunt cerințe țintă ale sistemului. Ele se verifică pe măsură ce funcționalitățile sunt implementate.
 
 Tabelul: Cerințele nefuncționale
 
@@ -90,6 +97,6 @@ Tabelul: Cerințele disciplinei și modul în care sunt acoperite
 | Comunicare REST între microservicii | API intern `/internal/**`, protejat cu cheie internă (capitolul 4) |
 | Bază de date SQL | MySQL 8.4, câte o schemă per serviciu (capitolul 7) |
 | Docker și Docker Compose | imagini multi-stage, Compose cu healthcheck-uri (capitolul 8) |
-| Implementare în cloud | mașină virtuală, imagini în GHCR, livrare automată (capitolul 8) |
+| Implementare în cloud | mașină virtuală, imagini în GHCR, livrare automată (planificat, S3–S4) (capitolul 8) |
 | Testare cu Postman sau front-end | colecție Postman cu aserțiuni și front-end React |
 | Diagrame de clase și use case | capitolele 5 și 6 |

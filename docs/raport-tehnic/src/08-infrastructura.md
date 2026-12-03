@@ -62,7 +62,7 @@ GitHub Actions rulează workflow-ul `ci.yml` la fiecare push și la fiecare pull
 - sunt deschise doar porturile 80, 443 și 22;
 - secretele de producție stau în fișierul `.env` al mașinii virtuale și în GitHub Secrets.
 
-Alegerea furnizorului este documentată în ADR-005 (DevOps Engineer, S2), pe baza criteriilor din tabelul de mai jos.
+Alegerea furnizorului va fi documentată în ADR-005 (DevOps Engineer, până la finalul S2, 06.12), pe baza criteriilor din tabelul de mai jos.
 
 Tabelul: Criteriile de alegere a platformei de cloud
 

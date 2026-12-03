@@ -53,7 +53,7 @@ Gateway-ul doar transmite conexiunea WebSocket, deci notification-service valide
 
 ## Stadiul implementării
 
-Tabelul: Stadiul măsurilor de securitate la 26.11.2026
+Tabelul: Stadiul măsurilor de securitate la 02.12.2026
 
 | Măsură | Stadiu | Responsabil, sarcină |
 |---|---|---|

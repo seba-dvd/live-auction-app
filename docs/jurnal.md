@@ -32,3 +32,19 @@
 **Decizii:** David scrie codul, asistentul ghidează pe pași și face review; lucru în VS Code, prezentare în IntelliJ.
 **Următorul pas:** David termină `User.java` (import-uri, 3 câmpuri, constructor, getteri, 2 setteri) și cere review.
 **Conversație:** —
+
+## 2026-12-02 — Ghidul de revizuire pentru Raportul Tehnic (termen amânat: diseară)
+
+**Obiectiv:** colegii să își revizuiască și să predea capitolele din Raport înainte de predarea de diseară.
+**Făcut:**
+- Am verificat capitolele 1, 2, 4–8 față de repo → 17/17 diagrame există; afirmațiile despre Docker/Compose sunt corecte; 6 probleme găsite (cap. 4 trimite la „secțiunea 4.6” în loc de 4.7; ADR-005 citat, dar inexistent; board-ul GitHub Project descris, dar necreat; datele 30.11 depășite în cap. 2 și 7; cloud-ul din cap. 1 prezentat ca făcut; cap. 4/6 la prezent, deși codul nu e scris).
+- `docs/raport-tehnic/GHID-REVIZUIRE.md` + link din README-ul Raportului; comentarii cu checklist în #85, #64, #42, #105; termen 20:00, asamblare până la 22:00.
+- PR #146 `d/user-gateway` → `develop`, îmbinat → `develop` sincronizat cu `main` (divergența din PR #144 rezolvată).
+
+**A picat / abandonat:**
+- Termenul de 30.11 ratat: de pe 27.11 nu existase niciun commit pe Raport.
+- `User.java` (D-S1-01) n-a avansat în această sesiune.
+
+**Decizii:** termenul nou e diseară (coordonator); termenul intern 20:00 (David).
+**Următorul pas:** D actualizează datele 30.11 / 26.11 din cap. 9–10, recitește rezumatul și abstractul, apoi asamblează Raportul după 20:00 și îl predă.
+**Conversație:** —
