@@ -9,13 +9,16 @@ package "user_db (user-service)" {
     $pk("username", "VARCHAR(50)")
     $col("password", "VARCHAR(500)")
     $col("enabled", "TINYINT(1)")
+  }
+  entity "authorities" as authorities {
+    $fk("username", "VARCHAR(45)")
+    $col("authority", "VARCHAR(45)")
+  }
+  entity "user_profiles" as profiles {
+    $pk("username", "VARCHAR(50)")
     $col("email", "VARCHAR(254)")
     $col("display_name", "VARCHAR(60)")
     $col("created_at", "DATETIME(6)")
-  }
-  entity "authorities" as authorities {
-    $fk("username", "VARCHAR(50)")
-    $col("authority", "VARCHAR(50)")
   }
   entity "wallets" as wallets {
     $pk("id", "BIGINT")
@@ -88,6 +91,7 @@ package "auction_db (auction-service)" {
 
 ' Foreign keys inside a schema.
 users ||--|{ authorities
+users ||--|| profiles
 users ||--|| wallets
 wallets ||--o{ reservations
 wallets ||--o{ transactions

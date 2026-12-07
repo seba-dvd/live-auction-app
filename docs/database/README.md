@@ -42,18 +42,19 @@ Decizia completă este în [ADR-004](../decisions/ADR-004-database-per-service.m
 
 ![user_db](../diagrams/png/er-user-db.png)
 
-`users` și `authorities` sunt **schema JDBC standard din Spring Security** (Lecția 4, slide 17), citită direct de `JdbcUserDetailsManager`. În `users` am adăugat doar coloanele aplicației: `email`, `display_name` și `created_at`.
+`users` și `authorities` sunt **schema JDBC standard din Spring Security** (Lecția 4, slide 17), citită direct de `JdbcUserDetailsManager`: aceleași coloane și tipuri ca în slide. Datele contului de care Spring Security nu are nevoie (`email`, `display_name`, `created_at`) stau în `user_profiles`, în relație 1:1 cu `users`.
 
 | Tabel | Coloană | Tip | Null | Cheie / constrângere | Descriere |
 |---|---|---|---|---|---|
 | `users` | `username` | VARCHAR(50) | nu | PK | `^[a-zA-Z0-9_.-]{3,30}$`; `sub` din JWT; nu se schimbă |
 | | `password` | VARCHAR(500) | nu | | hash BCrypt |
 | | `enabled` | TINYINT(1) | nu | implicit 1 | contul este activ |
+| `authorities` | `username` | VARCHAR(45) | nu | FK → `users.username`; UQ (`username`, `authority`) | |
+| | `authority` | VARCHAR(45) | nu | CHECK (`ROLE_USER`, `ROLE_ADMIN`) | un rol al utilizatorului |
+| `user_profiles` | `username` | VARCHAR(50) | nu | PK, FK → `users.username` | relație 1:1 |
 | | `email` | VARCHAR(254) | nu | UQ | |
 | | `display_name` | VARCHAR(60) | nu | | |
 | | `created_at` | DATETIME(6) | nu | | |
-| `authorities` | `username` | VARCHAR(50) | nu | FK → `users.username`; UQ (`username`, `authority`) | |
-| | `authority` | VARCHAR(50) | nu | CHECK (`ROLE_USER`, `ROLE_ADMIN`) | un rol al utilizatorului |
 | `wallets` | `id` | BIGINT | nu | PK | |
 | | `username` | VARCHAR(50) | nu | FK → `users.username`, UQ | relație 1:1 |
 | | `balance` | BIGINT | nu | CHECK `0 ≤ reserved ≤ balance` | sold total |

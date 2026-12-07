@@ -100,10 +100,11 @@ Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a 
   - **Etichete:** `area:docs` `type:docs` `priority:must`
 - [ ] **D-S3-02 · Entitățile User, Wallet, WalletTransaction și repository-urile**
   - **Ce:**
-    - `User` pe tabelul `users`: `@Id String username`, `password` (hash BCrypt), `boolean enabled`, `email`, `displayName`, `createdAt`;
+    - `User` pe tabelul `users`: `@Id String username`, `password` (hash BCrypt), `boolean enabled` (exact coloanele din Lecția 4, slide 17);
+    - `UserProfile` pe `user_profiles`: `@Id String username`, `email`, `displayName`, `createdAt` (1:1 cu `User`);
     - rolurile din `authorities`, ca `@ElementCollection` pe `User` (§7.3), cu valorile exacte `ROLE_USER` și `ROLE_ADMIN` (CHECK-ul din `V1__init.sql` le cere așa);
     - `Wallet` (1:1 cu `User` prin `username`, cu `@Version`) și `WalletTransaction` cu enum-ul `TransactionType`;
-    - `UserRepository`, `WalletRepository` (cu `findByUsernameForUpdate`), `WalletTransactionRepository`.
+    - `UserRepository`, `UserProfileRepository`, `WalletRepository` (cu `findByUsernameForUpdate`), `WalletTransactionRepository`.
   - **Gata când:** serviciul pornește pe MySQL din Compose cu `ddl-auto: validate`, iar `./mvnw -B verify` e verde.
   - **Depinde de:** —
   - **Etichete:** `area:user` `type:feature` `priority:must`
@@ -111,7 +112,7 @@ Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a 
   - **Ce:** `POST /api/auth/register`, într-o singură tranzacție:
     - validare și hash BCrypt;
     - verificarea unicității username-ului și a emailului;
-    - rândul din `users` și rolul `ROLE_USER` din `authorities`;
+    - rândul din `users`, rolul `ROLE_USER` din `authorities` și profilul din `user_profiles`;
     - portofelul cu 1000 de monede și tranzacția `SIGNUP_BONUS`.
   - **Gata când:** răspunde 201 cu `UserDto` și `Location: /api/users/{username}`, 409 `USERNAME_TAKEN` / `EMAIL_TAKEN` și 400 `VALIDATION_FAILED`; are teste unitare.
   - **Depinde de:** D-S3-02.
@@ -311,7 +312,7 @@ ProblemDetail handleApi(ApiException ex) {
 
 ### 7.4 Decizii și capcane
 
-- **Înregistrarea nu folosește `JdbcUserDetailsManager.createUser`.** `users` are în plus coloane obligatorii (`email`, `display_name`, `created_at`) pe care `createUser` nu le completează. Salvezi prin `UserRepository` (JPA), iar `JdbcUserDetailsManager` îl folosești doar la login.
+- **Înregistrarea se face prin JPA.** `users` are exact coloanele din slide, deci `JdbcUserDetailsManager.createUser` ar merge, dar profilul, portofelul și bonusul se salvează oricum prin repository-uri. Salvezi tot prin JPA (`UserRepository`, `UserProfileRepository`, `WalletRepository`) în aceeași tranzacție, iar `JdbcUserDetailsManager` îl folosești la login.
 - **`enabled` este `TINYINT(1)` în MySQL și `boolean` în Java.** Verifică pornirea cu `ddl-auto: validate` pe MySQL real, nu doar pe H2. Dacă validarea reclamă tipul coloanei, adaugă `@Column(columnDefinition = "TINYINT(1)")`.
 - **Enum-uri:** `TransactionType` are nevoie de `@Enumerated(EnumType.STRING)` + `@JdbcTypeCode(SqlTypes.VARCHAR)` (coloana e `VARCHAR(20)`, nu `ENUM`).
 - **Token expirat pe o rută publică.** Cu `oauth2ResourceServer`, un token invalid e respins cu 401 **chiar și** pe rutele `permitAll`, pentru că filtrul de bearer token rulează înaintea autorizării. Ca navigarea să nu se blocheze:

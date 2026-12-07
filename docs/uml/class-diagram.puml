@@ -10,13 +10,15 @@ package "user-service" {
     - username : String
     - password : String
     - enabled : boolean
+    + getUsername() : String
+    + addAuthority(authority : Authority) : void
+    + isEnabled() : boolean
+  }
+  class UserProfile {
     - email : String
     - displayName : String
     - createdAt : Instant
-    + getUsername() : String
-    + addAuthority(authority : Authority) : void
-    + updateProfile(displayName : String, email : String) : void
-    + isEnabled() : boolean
+    + update(displayName : String, email : String) : void
   }
   class Authority {
     - authority : String
@@ -116,6 +118,7 @@ package "auction-service" {
 
 ' user-service: compositions, associations and multiplicities
 User "1" *-- "1..*" Authority : roluri
+User "1" *-- "1" UserProfile : profil
 User "1" -- "1" Wallet : deține
 Wallet "1" *-- "0..*" WalletReservation : rezervări
 Wallet "1" *-- "0..*" WalletTransaction : istoric

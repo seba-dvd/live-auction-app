@@ -142,7 +142,7 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 - `scripts/github/create_issues.py` pică în consola Windows la caracterele cu diacritice (UTF-8); neremediat (ocolire probabilă, netestată: `PYTHONIOENCODING=utf-8`).
 - Docs pentru oameni despre Docker/porturi: `docs/team/README.md` (depanare).
 - Raportul Tehnic (cap. 4) descrie securitatea (`users`/`authorities` + JWT) ca proiectată; în cod, gateway-ul are încă `anyExchange().permitAll()`.
-- **`JdbcUserDetailsManager.createUser` nu merge pe `users`:** tabelul are coloane obligatorii în plus (`email`, `display_name`, `created_at`). Înregistrarea salvează prin JPA; `JdbcUserDetailsManager` servește doar la login.
+- **`users`/`authorities` sunt exact ca în Lecția 4, slide 17** (inclusiv `VARCHAR(45)` în `authorities`); `email`, `display_name`, `created_at` stau în `user_profiles` (1:1). Înregistrarea salvează prin JPA; `JdbcUserDetailsManager` servește la login.
 - **`AUCTION_ENDED` pleacă după decontare** (architecture §6.2). În S3, jobul închide licitația ca `PENDING`, fără eveniment, iar front-end-ul reîncarcă detaliile când cronometrul ajunge la zero. Evenimentul, împreună cu `AUCTION_WON` și `AUCTION_SOLD`, vine în S4, cu decontarea.
 - **Trei membri în auction-service (K, M, R):** fiecare lucrează doar în pachetul lui (`auction`, `bid`, `live`). Fișierele comune (`pom.xml`, `application.yml`, handler-ul de erori, migrațiile) se schimbă prin PR revizuit de K; `@TransactionalEventListener(AFTER_COMMIT)` nu rulează dacă evenimentul nu e publicat într-o tranzacție.
 
