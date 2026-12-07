@@ -1,7 +1,7 @@
 # CLAUDE.md: guidance for AI coding assistants
 
 **Live Auction App** is a 5-person university project (Universitatea Transilvania din Brașov, course "Proiect de Software pentru Telecomunicații", Agile/Scrum). Users run live auctions with fake coins. The repo is a monorepo:
-- 5 Spring Boot **4.1** microservices (Java 21, Maven, no Lombok)
+- 3 Spring Boot **4.1** services (Java 21, Maven, no Lombok): api-gateway, user-service, auction-service ([ADR-005](docs/decisions/ADR-005-arhitectura-simplificata.md), 07.12.2026)
 - a React + Vite + TypeScript front-end
 - MySQL 8.4
 - Docker Compose and GitHub Actions CI
@@ -24,9 +24,10 @@ Team docs are in **Romanian**. Code, identifiers, comments and commit messages a
 |---|---|---|
 | `api-gateway/` | D | Spring Cloud Gateway Server WebFlux, JWT validation, header propagation, CORS |
 | `user-service/` | D | Auth (register/login, JWT issuing), users, wallet, reservations, settlements |
-| `auction-service/` | K | Auctions, photos, lifecycle scheduler, anti-sniping |
-| `bidding-service/` | M | Place bid (locking, reservations, compensation), bid history |
-| `notification-service/` | R | STOMP over WebSocket, `/internal/events` routing |
+| `auction-service/` | K | Host service. Module `auction`: auctions, photos, lifecycle scheduler; shared `config/`, `exception/`, `pom.xml`, migrations |
+| `auction-service/**/bid/` | M | Module `bid`: place bid (lock on the `auctions` row, reservation, anti-sniping), bid history |
+| `auction-service/**/live/` | R | Module `live`: STOMP over WebSocket, JWT on CONNECT, events sent after commit |
+| `auction-service/**/client/` | K + M | `WalletClient`, the only service-to-service call |
 | `frontend/` | A | React SPA (router, auth context, live auction page) |
 | `db/`, `docker-compose*.yml`, `.github/`, `postman/`, `tools/ws-test.html` | R | Infrastructure, CI/CD, Postman |
 | `docs/api-contracts.md`, `docs/architecture.md`, `docs/decisions/`, `docs/uml/` | M | Contracts, architecture, ADRs, UML |
@@ -36,23 +37,24 @@ Team docs are in **Romanian**. Code, identifiers, comments and commit messages a
 
 ## Ports
 
-gateway 8080 · user 8081 · auction 8082 · bidding 8083 · notification 8084 · MySQL 3306 · front-end 5173 (Vite dev) / 3000 (nginx in Docker).
+gateway 8080 · user 8081 · auction 8082 (REST + `/ws`) · MySQL 3306 · front-end 5173 (Vite dev) / 3000 (nginx in Docker).
 
 ## Conventions (non-negotiable)
 
 **Code structure**
-- **Packages:** `ro.unitbv.liveauction.<gateway|user|auction|bidding|notification>`, with layered sub-packages `config, controller, dto, entity, repository, service, client, exception`.
+- **Packages:** `ro.unitbv.liveauction.gateway` and `ro.unitbv.liveauction.user` use layered sub-packages (`config, controller, dto, entity, repository, service, exception`). `ro.unitbv.liveauction.auction` is split by feature: `auction` (K), `bid` (M), `live` (R), `client` (K + M), plus the shared `config` and `exception`. Each member works only in their own package; shared files change through a PR reviewed by K.
 - **DTOs:** Java **records**. Never expose JPA entities from controllers. Bean Validation on every request body. Usernames match `^[a-zA-Z0-9_.-]{3,30}$`.
 
 **Security**
-- **Authentication:** user-service issues HS256 JWTs with `sub` = userId, `username`, `roles`, 60 min, secret `JWT_SECRET` ≥ 32 bytes.
-- **Gateway duties:** the **api-gateway** validates JWTs. It strips client-sent `X-User-Id`, `X-User-Name` and `X-Internal-Key`, then adds `X-User-Id` / `X-User-Name` from the token. Downstream services trust these headers and **never parse JWTs**.
-- **WebSocket exception:** notification-service validates the JWT sent in the STOMP `CONNECT` frame (`Authorization: Bearer …`) to enable private queues.
+- **Accounts:** the Spring Security JDBC tables `users(username, password, enabled)` + `authorities(username, authority)`; login uses `JdbcUserDetailsManager` + BCrypt. `username` is the user's identity everywhere (no numeric user id).
+- **Authentication:** user-service issues HS256 JWTs with `sub` = username and `roles`, 60 min, secret `JWT_SECRET` ≥ 32 bytes.
+- **Gateway duties:** the **api-gateway** validates JWTs. It strips client-sent `X-User-Name` and `X-Internal-Key`, then adds `X-User-Name` (= `sub`) from the token. Downstream services trust these headers and **never parse JWTs**.
+- **WebSocket exception:** auction-service (module `live`) validates the JWT sent in the STOMP `CONNECT` frame (`Authorization: Bearer …`) to enable private queues.
 - **Public routes:** `POST /api/auth/**`, `GET /api/auctions/**` except `GET /api/auctions/mine`, `GET /api/bids/auction/**`, `/ws/**`, `/actuator/health`. Everything else under `/api/**` requires a JWT.
 - **Internal API:** `/internal/**` with header `X-Internal-Key: ${INTERNAL_API_KEY}`. Called service-to-service on the Docker network and **never routed by the gateway**, which answers 404.
 
 **Service-to-service calls**
-- **Clients:** Spring `RestClient` or `@HttpExchange` interfaces. Base URLs come from `USER_SERVICE_URL`, `AUCTION_SERVICE_URL`, `BIDDING_SERVICE_URL` and `NOTIFICATION_SERVICE_URL`, defaulting to `http://localhost:808x`. Timeouts: connect 2 s, read 5 s.
+- **Clients:** Spring `RestClient` or `@HttpExchange` interfaces. The only call is auction-service → user-service (`WalletClient`, `/internal/wallet/**`), base URL `USER_SERVICE_URL` (default `http://localhost:8081`). Modules inside auction-service talk through Java calls and Spring events (`@TransactionalEventListener(AFTER_COMMIT)` for live messages), never HTTP. Timeouts: connect 2 s, read 5 s.
 - **Stubs:** every client is an interface with a `@Profile("stub")` in-memory implementation.
 
 **API behaviour**
@@ -62,7 +64,7 @@ gateway 8080 · user 8081 · auction 8082 · bidding 8083 · notification 8084 �
 - **Pagination:** Spring Data `Pageable`. Responses use the `PagedModel` JSON shape: `content` + `page{size, number, totalElements, totalPages}`.
 
 **Persistence and configuration**
-- **Migrations:** Flyway in `src/main/resources/db/migration`, with `ddl-auto: validate`. `V1__init.sql` may be edited until **30.11.2026**; after that, only new `V<n>__<desc>.sql` files.
+- **Migrations:** Flyway in `src/main/resources/db/migration`, with `ddl-auto: validate`. `V1__init.sql` was rewritten once, on 07.12.2026, for ADR-005 (everyone runs `docker compose down -v` once); from now on only new `V<n>__<desc>.sql` files.
 - **Configuration:** `application.yml` uses `${ENV_VAR:local-default}`. Every service runs from IntelliJ against the Compose MySQL with zero extra setup.
 - **Tests:** the default context-load test uses the `test` profile (H2 in MySQL mode, Flyway off, `create-drop`), so `./mvnw verify` needs neither MySQL nor Docker. Real-MySQL tests use Testcontainers and need Docker.
 
@@ -103,6 +105,6 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 ## Git workflow
 
 - **Branches:** `main` (stable; only PRs from `develop`, merged by D at sprint end). `develop` (integration; only PRs from personal branches). Personal branches: `d/user-gateway`, `m/bidding`, `k/auction`, `a/frontend`, `r/devops`.
-- **Commits and PRs:** Conventional Commits with scope (`feat(bidding): add bid history endpoint`). The PR body contains `Closes #<issue>`. Merge commits only.
+- **Commits and PRs:** Conventional Commits with scope (`feat(bid): add bid history endpoint`). The PR body contains `Closes #<issue>`. Merge commits only.
 - **After every merge into `develop`:** `git fetch origin && git merge origin/develop` on your branch.
 - **Never** commit `.env`, secrets or tokens, and never force-push.

@@ -1,19 +1,24 @@
-# Ghidul lui R — DevOps Engineer · notification-service + infrastructură
+# Ghidul lui R — DevOps Engineer · modulul `live` din auction-service + infrastructură
 
 ## 1. Pe scurt
 
 - **Deții:**
-  - `notification-service` (STOMP peste WebSocket, `/internal/events`);
+  - modulul `live` din `auction-service`: STOMP peste WebSocket (`WebSocketConfig`, `JwtChannelInterceptor`, `LiveEventPublisher`);
   - `docker-compose*.yml`, Dockerfile-urile, `db/`, `.github/` (CI/CD);
   - mediul de cloud;
   - colecția Postman și `tools/ws-test.html`.
-- **Ramura ta:** `r/devops`. PR-urile tale le revizuiește **D**.
+- **Ramura ta:** `r/devops`. PR-urile tale le revizuiește **D**; pentru modulul `live`, și **K**.
 - **Rolul de curs:** DevOps Engineer. Ești **primul ajutor** pentru problemele de Docker ale colegilor.
-- **Primele 3 acțiuni săptămâna asta:**
-  1. ajută fiecare coleg să ruleze `docker compose up -d --build`;
-  2. verifică faptul că CI-ul e verde pe toate ramurile;
-  3. citește `docker-compose.yml` și `.github/workflows/ci.yml`.
-- **Atenție:** pe calculatorul lui D, Docker Desktop nu pornea din cauza unor fișiere rămase de la o sesiune veche. Soluția este în [README §8](README.md#8-depanare). Verifică devreme dacă și alți colegi au aceeași problemă.
+- **Ce s-a schimbat pe 07.12** ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)):
+  - notification-service nu mai există; WebSocket-ul e servit de auction-service pe `/ws`, prin gateway;
+  - nu mai există `/internal/events`: modulele `auction` și `bid` publică evenimente Spring, iar tu le trimiți după commit (`@TransactionalEventListener(phase = AFTER_COMMIT)`);
+  - numele `Principal` din conexiunea STOMP este **username-ul** (`sub` din JWT);
+  - Compose are 5 containere: mysql, user-service, auction-service, api-gateway, frontend; MySQL are 2 scheme.
+- **Primele 3 acțiuni din S3:**
+  1. ajută-i pe toți să ruleze stack-ul nou după `docker compose down -v` (R-S3-01);
+  2. `JwtChannelInterceptor` (R-S3-02);
+  3. `LiveEventPublisher` pentru `BID_PLACED` (R-S3-03).
+- **Atenție:** pe calculatorul lui D, Docker Desktop nu pornea din cauza unor fișiere rămase de la o sesiune veche. Soluția este în [README §8](README.md#8-depanare).
 
 ## 2. Rolul tău
 
@@ -23,15 +28,15 @@
 | Revizuiești orice PR care atinge Dockerfile-urile, Compose sau CI (CODEOWNERS te cere automat) | la cerere |
 | Ții CI-ul verde: investighezi eșecurile care nu țin de codul cuiva | continuu |
 | Gestionezi variabilele de mediu și secretele (`.env.example`, GitHub Secrets, `.env` pe VM) | la schimbări |
-| Ții structura colecției Postman; fiecare proprietar își adaugă aserțiunile | S2–S3 |
-| Operezi mediul de cloud și livrarea automată | S3–S4 |
+| Ții structura colecției Postman; fiecare proprietar își adaugă aserțiunile | S3–S4 |
+| Operezi mediul de cloud și livrarea automată | S4 |
 
 ## 3. Ce deții
 
 | Al tău | Doar prin PR, cu proprietarul ca reviewer |
 |---|---|
-| `notification-service/**` | `docs/api-contracts.md` (M): de exemplu §9, evenimentele |
-| `docker-compose.yml`, `docker-compose.override.yml`, `docker-compose.prod.yml`, `*/Dockerfile`, `*/.dockerignore`, `db/**` | codul celorlalte servicii |
+| `auction-service/**/live/**` | restul auction-service: `auction/`, `config/`, `pom.xml`, `application.yml` (K), `bid/` (M) |
+| `docker-compose.yml`, `docker-compose.override.yml`, `docker-compose.prod.yml`, `*/Dockerfile`, `*/.dockerignore`, `db/**` | `docs/api-contracts.md` (M): de exemplu §9, evenimentele |
 | `.github/workflows/**`, `postman/**`, `tools/ws-test.html` | `frontend/` (A); nginx-ul îl revizuiești împreună cu A |
 
 ## 4. Setup (o singură dată)
@@ -43,24 +48,25 @@
    - IntelliJ IDEA;
    - Postman și Newman (`npm install -g newman`; Newman are nevoie de Node 24 LTS);
    - GitHub CLI (<https://cli.github.com/>).
-2. **Acceptă invitația** la repository.
-3. **Clonează și pornește stack-ul:**
+2. **Clonează și pornește stack-ul:**
    ```bash
    git clone https://github.com/seba-dvd/live-auction-app.git
    cd live-auction-app
    git checkout r/devops
+   git merge origin/develop                # aduce arhitectura simplificată
    cp .env.example .env
+   docker compose down -v                  # o singură dată după 07.12: schemele s-au rescris
    docker compose up -d --build --wait     # așteaptă ca toate containerele să fie „healthy”
    docker compose ps
    ```
-4. **Verifică:** `curl -s localhost:8080/actuator/health` (și pe porturile 8081–8084).
+3. **Verifică:** `curl -s localhost:8080/actuator/health` (și pe porturile 8081–8082).
 
 ## 5. Cum rulezi și testezi partea ta
 
-**notification-service din IntelliJ:**
+**auction-service din IntelliJ:**
 ```bash
-docker compose stop notification-service
-# în .env decomentează DOCKER_NOTIFICATION_SERVICE_URL=... și DOCKER_NOTIFICATION_SERVICE_WS_URL=...
+docker compose stop auction-service
+# în .env decomentează DOCKER_AUCTION_SERVICE_URL=... și DOCKER_AUCTION_SERVICE_WS_URL=...
 docker compose up -d
 ```
 
@@ -71,14 +77,16 @@ docker compose up -d
    ```
 2. Deschide <http://localhost:5500/ws-test.html>. Fișierul deschis direct (`file://`) are originea `null`, care e respinsă.
 3. Conectează-te la `ws://localhost:8080/ws` și abonează-te la `/topic/auctions/1`.
-4. Trimite un eveniment din Postman: „internal API (direct ports)” → „[notification] Publish event”.
+4. Plasează o ofertă din Postman („auction-service (bids)” → „Place bid”) sau așteaptă pornirea unei licitații programate.
+
+**Până când M și K publică evenimentele**, testezi modulul tău cu un test de integrare: publici un eveniment într-o tranzacție (`TransactionTemplate`) și verifici mesajul primit de un client STOMP de test (`WebSocketStompClient`).
 
 **Colecția Postman în linie de comandă:**
 ```bash
 newman run postman/live-auction.postman_collection.json -e postman/local.postman_environment.json
 ```
 
-**Teste:** `./mvnw -B verify` în `notification-service`.
+**Teste:** `./mvnw -B verify` în `auction-service`.
 
 **Infrastructură:**
 - **Validarea fișierelor Compose:** `docker compose config --quiet`.
@@ -87,160 +95,107 @@ newman run postman/live-auction.postman_collection.json -e postman/local.postman
 
 ## 6. Plan pe sprinturi
 
-### S0 · Setup (28.10–08.11)
-
-- [ ] **R-S0-01 · Stack-ul rulează pe laptopul fiecăruia**
-  - **Ce:** sesiune de 30 de minute cu fiecare coleg care are probleme: WSL2, memorie (`.wslconfig`), porturi (MySQL local pe 3306 → `MYSQL_HOST_PORT`), CRLF.
-  - **Gata când:** toți 5 au `docker compose ps` cu toate containerele „healthy”.
-  - **Depinde de:** D-S0-01.
-  - **Etichete:** `area:devops` `type:infra` `priority:must`
-- [ ] **R-S0-02 · CI verde pe toate ramurile**
-  - **Ce:** verifici primul run pe `main`, `develop` și pe ramurile personale și corectezi problemele de workflow.
-  - **Gata când:** ultimul run pe fiecare ramură e verde.
-  - **Depinde de:** —
-  - **Etichete:** `area:devops` `type:infra` `priority:must`
-- [ ] **R-S0-03 · Verifică stack-ul complet în Docker**
-  - **Ce:** rulezi `docker compose up -d --build --wait`, verifici healthcheck-urile 8080–8084 și rulezi `MySqlSchemaTests` (bidding) cu Docker pornit.
-  - **Gata când:** toate containerele sunt „healthy”, iar rezultatul e notat în issue.
-  - **Depinde de:** —
-  - **Etichete:** `area:devops` `type:infra` `priority:must`
-
-### S1 · Design & fundații (09.11–22.11)
-
-- [ ] **R-S1-01 · POST /internal/events cu X-Internal-Key**
-  - **Ce:**
-    - controller cu validarea anvelopei (`type` în enum, `auctionId` obligatoriu, `targetUserId` obligatoriu la OUTBID / WON / SOLD);
-    - filtru pentru `X-Internal-Key`;
-    - răspuns 202.
-  - **Gata când:** cererea din Postman dă 202; fără cheie dă 401; un corp invalid dă 400 `VALIDATION_FAILED`.
-  - **Depinde de:** —
-  - **Etichete:** `area:notification` `type:feature` `priority:must`
-- [ ] **R-S1-02 · Rutarea evenimentelor: topic sau coadă privată**
-  - **Ce:** `EventRouter` cu `SimpMessagingTemplate`:
-    - evenimentele publice merg la `convertAndSend("/topic/auctions/" + id, envelope)`;
-    - cele private la `convertAndSendToUser(userId, "/queue/notifications", envelope)`;
-    - `serverTime` se suprascrie cu ceasul serviciului.
-  - **Gata când:** `tools/ws-test.html` primește evenimentul pe topic; un test unitar verifică destinațiile.
-  - **Depinde de:** R-S1-01.
-  - **Etichete:** `area:notification` `type:feature` `priority:must`
-- [ ] **R-S1-03 · `tools/ws-test.html` prin gateway**
-  - **Ce:** conexiunea `ws://localhost:8080/ws` trece prin gateway până la notification-service, inclusiv cu originile `http://localhost:5173` și `3000`.
-  - **Gata când:** pagina se conectează prin gateway și primește evenimente.
-  - **Depinde de:** R-S1-02.
-  - **Etichete:** `area:notification` `type:feature` `priority:must`
-- [ ] **R-S1-04 · Healthcheck-uri și memorie în Compose**
-  - **Ce:** reglezi `start_period`, `retries` și `mem_limit` după ce măsori consumul real (`docker stats`).
-  - **Gata când:** `docker compose up --wait` termină sub 3 minute pe un laptop cu 16 GB.
-  - **Depinde de:** —
-  - **Etichete:** `area:devops` `type:infra` `priority:should`
-
-### S2 · Fluxuri de bază (23.11–06.12)
-
-- [ ] **R-S2-01 · JWT pe STOMP CONNECT și cozile private**
-  - **Ce:** `ChannelInterceptor` (§7.3): numele principalului este userId. Conexiunile anonime pot face SUBSCRIBE doar la `/topic/auctions/**`; refuzi abonarea la `/user/**` fără principal.
-  - **Gata când:**
-    - cu JWT valid, `/user/queue/notifications` primește evenimentul privat;
-    - fără JWT, abonarea la coada privată e refuzată;
-    - un JWT invalid refuză conexiunea.
-  - **Depinde de:** R-S1-02, D-S1-03.
-  - **Etichete:** `area:notification` `type:feature` `priority:must`
-- [ ] **R-S2-02 · Colecția Postman finalizată**
-  - **Ce:** mediile `local` și `cloud`, scriptul de login, exemple de răspuns salvate, ordinea folderelor pentru un run complet. Proprietarii își adaugă aserțiunile în S3.
-  - **Gata când:** `newman run` trece cap-coadă pe stack-ul local, cel puțin pentru status-uri.
-  - **Depinde de:** —
-  - **Etichete:** `area:devops` `type:feature` `priority:must`
-- [ ] **R-S2-03 · ADR-005: alegerea platformei cloud**
-  - **Ce:** compari 2–3 opțiuni (de exemplu Azure for Students, oferte din GitHub Student Developer Pack, un VM cu nivel gratuit) după cost, resurse (2 vCPU și 4 GB RAM sau mai mult), acces SSH și IP public.
-  - **Gata când:** ADR-005 are statusul „Acceptat”, iar contul e creat.
-  - **Depinde de:** —
-  - **Etichete:** `area:devops` `type:docs` `priority:must`
-- [ ] **R-S2-04 · Raport Tehnic: capitolul 8 și diagrama de deployment**
-  - **Ce:** revizuiești `08-infrastructura.md` și `docs/uml/deployment.puml` după alegerea platformei cloud.
-  - **Gata când:** capitolul e pe `develop` până pe 24.11.
-  - **Depinde de:** R-S2-03.
-  - **Etichete:** `area:docs` `type:docs` `priority:must`
+Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a simplificat ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)), iar sarcinile rămase s-au rescris mai jos, pentru S3 și S4. Issues-urile vechi s-au închis cu trimitere la ADR-005.
 
 ### S3 · Timp real & integrare (07.12–20.12)
 
-- [ ] **R-S3-01 · Imaginile Docker în GHCR la push pe main**
-  - **Ce:** un workflow care construiește cele 6 imagini și le publică ca `ghcr.io/<owner>/live-auction-<serviciu>:<sha>` și `:latest`, cu `permissions: packages: write`.
-  - **Gata când:** după un push pe `main`, imaginile apar în pagina Packages a repository-ului.
+- [ ] **R-S3-01 · Stack-ul nou pe calculatorul fiecăruia**
+  - **Ce:** după merge-ul simplificării, fiecare rulează `docker compose down -v` și `docker compose up -d --build --wait`; verifici că pornesc 5 containere `healthy` și că CI-ul construiește doar cele 3 servicii.
+  - **Gata când:** toți au confirmat în chat, iar problemele rămase au issues.
+  - **Depinde de:** D-S3-01.
+  - **Etichete:** `area:devops` `type:infra` `priority:must`
+- [ ] **R-S3-02 · JwtChannelInterceptor: JWT la STOMP CONNECT**
+  - **Ce:**
+    - un interceptor pe canalul de intrare validează `Authorization: Bearer …` din `CONNECT` cu `NimbusJwtDecoder` (HS256, `app.jwt.secret`);
+    - numele `Principal` = `sub` (username);
+    - token invalid: `CONNECT` refuzat; fără token: conexiune anonimă, doar pentru topicurile publice.
+  - **Gata când:** în `tools/ws-test.html`, cu token valid te abonezi la `/user/queue/notifications`, iar cu token falsificat conexiunea e refuzată; există un test cu `WebSocketStompClient`.
+  - **Depinde de:** —
+  - **Etichete:** `area:live` `type:feature` `priority:must`
+- [ ] **R-S3-03 · LiveEventPublisher: evenimentele publice după commit**
+  - **Ce:**
+    - metode `@TransactionalEventListener(phase = AFTER_COMMIT)` pentru `BidPlacedEvent` și `AuctionStartedEvent`;
+    - anvelopa `{type, auctionId, serverTime, data}` ([contracte §9.2](../api-contracts.md#92-anvelopa-mesajului)), trimisă pe `/topic/auctions/{id}` cu `SimpMessagingTemplate`;
+    - eșecul trimiterii doar se loghează.
+  - **Gata când:** un test publică evenimentul într-o tranzacție: după commit mesajul ajunge, după rollback nu.
+  - **Depinde de:** M-S3-05, K-S3-06 (până atunci folosești record-uri provizorii cu aceleași câmpuri).
+  - **Etichete:** `area:live` `type:feature` `priority:must`
+- [ ] **R-S3-04 · WebSocket prin gateway și tools/ws-test.html (cu D)**
+  - **Ce:** ruta `/ws/**` din gateway spre `AUCTION_SERVICE_WS_URL`, originile permise (`WS_ALLOWED_ORIGIN_PATTERNS`) și pagina de test conectată la `ws://localhost:8080/ws`, pentru front-end-ul de pe 5173 și de pe 3000.
+  - **Gata când:** o ofertă plasată din Postman apare în `ws-test.html` deschis prin gateway, din ambele origini.
+  - **Depinde de:** R-S3-03, D-S3-06.
+  - **Etichete:** `area:live` `type:feature` `priority:must`
+- [ ] **R-S3-05 · Imaginile Docker în GHCR la push pe main**
+  - **Ce:** un workflow construiește și publică imaginile celor 3 servicii și ale front-end-ului în GHCR, cu tag-urile `latest` și SHA-ul commit-ului.
+  - **Gata când:** după un push pe `main`, imaginile apar în pachetele repository-ului.
   - **Depinde de:** —
   - **Etichete:** `area:devops` `type:infra` `priority:must`
-- [ ] **R-S3-02 · Newman în CI, pe stack-ul Compose**
-  - **Ce:** un job care rulează `docker compose up -d --build --wait`, apoi `newman run` cu mediul local, apoi `docker compose down`. Rulează pe PR-urile spre `develop` și `main`.
-  - **Gata când:** job-ul e verde și eșuează la orice aserțiune Postman picată.
-  - **Depinde de:** R-S2-02.
-  - **Etichete:** `area:devops` `type:infra` `priority:must`
-- [ ] **R-S3-03 · Required status checks**
-  - **Ce:** în protecția ramurilor `develop` și `main`, verificările CI devin obligatorii, prin `gh api` sau din setări (cu D).
-  - **Gata când:** un PR cu CI roșu nu mai poate fi integrat.
-  - **Depinde de:** R-S3-02.
-  - **Etichete:** `area:devops` `type:infra` `priority:should`
-- [ ] **R-S3-04 · Prima implementare manuală pe VM**
-  - **Ce:** VM-ul cu Docker; completezi `docker-compose.prod.yml` (imagini din GHCR, `ports: !reset []` pe gateway, doar front-end-ul publicat) și pui pe VM un `.env` cu secrete noi.
-  - **Gata când:** aplicația răspunde la IP-ul public, iar scenariul de demo trece în cloud.
-  - **Depinde de:** R-S3-01, R-S2-03.
-  - **Etichete:** `area:devops` `type:infra` `priority:must`
-- [ ] **R-S3-05 · Folderul Postman „Demo setup”**
-  - **Ce:** cereri care creează conturile de demo, alimentează portofelele și creează 2–3 licitații cu sfârșit apropiat.
-  - **Gata când:** un singur `newman run --folder "Demo setup"` pregătește datele pentru demo.
-  - **Depinde de:** R-S2-02.
-  - **Etichete:** `area:devops` `type:feature` `priority:should`
+- [ ] **R-S3-06 · ADR-006: alegerea platformei cloud**
+  - **Ce:** compari 2–3 variante (de exemplu o VM Azure for Students, Oracle Cloud Free Tier, un VPS) după cost, efort și suportul pentru WebSocket; decizia o scrii în `docs/decisions/ADR-006-cloud-platform.md`.
+  - **Gata când:** ADR-ul are statusul „Acceptat”, iar contul sau VM-ul e creat.
+  - **Depinde de:** —
+  - **Etichete:** `area:devops` `type:docs` `priority:must`
 
 ### S4 · Cloud & final (04.01–17.01)
 
-- [ ] **R-S4-01 · CD la push pe main**
-  - **Ce:** după publicarea imaginilor, un job face SSH pe VM (cheia în GitHub Secrets) și rulează `docker compose -f docker-compose.yml -f docker-compose.prod.yml pull && … up -d`.
-  - **Gata când:** un commit pe `main` ajunge în cloud fără pași manuali.
-  - **Depinde de:** R-S3-04.
+- [ ] **R-S4-01 · Notificările private și sfârșitul licitației**
+  - **Ce:**
+    - `OutbidEvent` → `OUTBID` pe coada privată a liderului anterior, cu `convertAndSendToUser(username, "/queue/notifications", …)`;
+    - `AuctionEndedEvent` → `AUCTION_ENDED` pe topic, plus `AUCTION_WON` (câștigătorul) și `AUCTION_SOLD` (vânzătorul) pe cozile private.
+  - **Gata când:** în două browsere, licitantul depășit primește `OUTBID`; la închidere, câștigătorul și vânzătorul primesc mesajele lor.
+  - **Depinde de:** R-S3-02, M-S3-05, K-S4-01.
+  - **Etichete:** `area:live` `type:feature` `priority:must`
+- [ ] **R-S4-02 · Newman în CI, pe stack-ul Compose**
+  - **Ce:** un job pornește `docker compose up -d --build --wait` și rulează colecția Postman cu Newman.
+  - **Gata când:** CI-ul rulează colecția la fiecare PR spre `develop`, iar un test picat oprește job-ul.
+  - **Depinde de:** —
   - **Etichete:** `area:devops` `type:infra` `priority:must`
-- [ ] **R-S4-02 · Porturile 80/443/22 și HTTPS**
-  - **Ce:** firewall-ul VM-ului lasă deschise doar aceste porturi. HTTPS se configurează cu Let's Encrypt (nginx sau Caddy), dacă există un domeniu.
-  - **Gata când:** porturile 8080–8084 și 3306 nu sunt accesibile din exterior (verificat cu `nmap` sau din browser).
-  - **Depinde de:** R-S4-01.
+- [ ] **R-S4-03 · Implementarea în cloud și CD la push pe main**
+  - **Ce:** stack-ul rulează pe VM cu `docker-compose.prod.yml` și imaginile din GHCR; un workflow actualizează VM-ul la push pe `main`.
+  - **Gata când:** un commit pe `main` ajunge în cloud fără pași manuali.
+  - **Depinde de:** R-S3-05, R-S3-06.
+  - **Etichete:** `area:devops` `type:infra` `priority:must`
+- [ ] **R-S4-04 · Porturile 80/443/22 și HTTPS**
+  - **Ce:** doar porturile 80, 443 și 22 deschise; HTTPS cu Let's Encrypt (de exemplu prin Caddy sau nginx în fața front-end-ului), ca WebSocket-ul să meargă pe `wss://`.
+  - **Gata când:** aplicația se deschide pe `https://`, iar pagina live primește evenimente.
+  - **Depinde de:** R-S4-03.
   - **Etichete:** `area:devops` `type:infra` `priority:should`
-- [ ] **R-S4-03 · Test de verificare (smoke test) după fiecare livrare**
-  - **Ce:** pasul final din CD: `curl` pe `/actuator/health` și pe pagina principală, cu eșec vizibil dacă nu răspund.
-  - **Gata când:** o livrare stricată apare ca job roșu.
-  - **Depinde de:** R-S4-01.
-  - **Etichete:** `area:devops` `type:infra` `priority:should`
-- [ ] **R-S4-04 · Mediul final de demo**
-  - **Ce:** datele de demo pregătite, conturile notate, un backup al bazei de date înainte de prezentare.
-  - **Gata când:** repetiția de demo (A-S4-03) merge în cloud.
-  - **Depinde de:** R-S3-05.
+- [ ] **R-S4-05 · Smoke test după livrare și folderul Postman „Demo setup”**
+  - **Ce:** după fiecare livrare, un pas din workflow verifică `/actuator/health` și un login; folderul „Demo setup” creează conturile și licitațiile din scenariul lui A.
+  - **Gata când:** o livrare eșuată e semnalată în Actions, iar datele de demo se creează dintr-un singur run.
+  - **Depinde de:** R-S4-03.
   - **Etichete:** `area:devops` `type:infra` `priority:must`
 
 ## 7. Specificație tehnică
 
 ### 7.1 Ce expui
 
-| Endpoint | Auth | Detalii |
+| Element | Auth | Detalii |
 |---|---|---|
-| `POST /internal/events` | `X-Internal-Key` | [contracte §8.4](../api-contracts.md#84-notification-service-responsabil-r) |
 | STOMP `/ws`: `/topic/auctions/{id}`, `/user/queue/notifications` | JWT opțional la CONNECT | [contracte §9](../api-contracts.md#9-websocket--stomp-și-evenimente) |
 
-**Cine îți trimite evenimente:**
-- bidding-service: `BID_PLACED`, `OUTBID`;
-- auction-service: `AUCTION_STARTED`, `AUCTION_ENDED`, `AUCTION_WON`, `AUCTION_SOLD`.
+**Evenimentele pe care le primești** (evenimente Spring, în același proces):
+
+| Eveniment Java | Publicat de | Trimiți |
+|---|---|---|
+| `BidPlacedEvent` | `bid` (M) | `BID_PLACED` pe `/topic/auctions/{id}` |
+| `OutbidEvent` | `bid` (M) | `OUTBID` pe coada privată a liderului anterior |
+| `AuctionStartedEvent` | `auction` (K) | `AUCTION_STARTED` pe topic |
+| `AuctionEndedEvent` | `auction` (K), după decontare | `AUCTION_ENDED` pe topic, `AUCTION_WON` și `AUCTION_SOLD` pe cozile private |
 
 Tu nu apelezi alte servicii.
 
-**Clase recomandate:**
-- `controller`: `InternalEventController`;
-- `dto`: `EventEnvelope` (record), `EventType` (enum);
-- `service`: `EventRouter`;
-- `config`: `WebSocketConfig` (există), `JwtChannelInterceptor`, `InternalKeyFilter`.
+**Clase recomandate (`live`):** `WebSocketConfig` (există), `JwtChannelInterceptor`, `LiveEventPublisher`, `EventEnvelope` (record), `EventType` (enum).
 
 ### 7.2 Infrastructura pe scurt
 
 | Fișier | Rol |
 |---|---|
-| `docker-compose.yml` | MySQL 8.4 + 5 servicii + front-end; healthcheck-uri; `mem_limit` 512m; rețeaua `auction-net`; volumele `mysql-data` și `auction-uploads`; publică doar 8080 și 3000 |
-| `docker-compose.override.yml` | dezvoltare: publică 3306 (`MYSQL_HOST_PORT`) și 8081–8084 |
-| `docker-compose.prod.yml` | placeholder: imagini GHCR, nimic publicat în afară de front-end (S3) |
-| `db/init/01-init.sh` | creează schemele și un utilizator per serviciu (doar la primul start, cu volumul gol) |
-| `.github/workflows/ci.yml` | detectează componentele modificate; matrix Maven + build front-end |
+| `docker-compose.yml` | MySQL 8.4 + user-service + auction-service + api-gateway + front-end; healthcheck-uri; `mem_limit` 512m; rețeaua `auction-net`; volumele `mysql-data` și `auction-uploads`; publică doar 8080 și 3000 |
+| `docker-compose.override.yml` | dezvoltare: publică 3306 (`MYSQL_HOST_PORT`) și 8081–8082 |
+| `docker-compose.prod.yml` | imagini GHCR, nimic publicat în afară de front-end |
+| `db/init/01-init.sh` | creează schemele `user_db` și `auction_db` și câte un utilizator per serviciu (doar la primul start, cu volumul gol) |
+| `.github/workflows/ci.yml` | detectează componentele modificate; matrix Maven pentru cele 3 servicii + build front-end |
 | `*/Dockerfile` | multi-stage (Temurin 21 JDK → JRE), utilizator fără drepturi de root, cache BuildKit pentru Maven |
 | `postman/` | colecția (API public + intern) și mediul `local` |
 
@@ -257,7 +212,7 @@ public Message<?> preSend(Message<?> message, MessageChannel channel) {
         String header = accessor.getFirstNativeHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             Jwt jwt = jwtDecoder.decode(header.substring(7));   // invalid token -> exception -> CONNECT refused
-            Principal user = jwt::getSubject;                   // principal name = userId
+            Principal user = jwt::getSubject;                   // principal name = username
             accessor.setUser(user);
         }
     }
@@ -265,7 +220,7 @@ public Message<?> preSend(Message<?> message, MessageChannel channel) {
 }
 ```
 
-**Decodorul și înregistrarea interceptorului** în `WebSocketConfig`. Dependența `spring-security-oauth2-jose` este deja în `pom.xml`:
+**Decodorul și înregistrarea interceptorului** în `WebSocketConfig`. Dependența `spring-security-oauth2-jose` este deja în `auction-service/pom.xml`:
 
 ```java
 // în constructorul interceptorului
@@ -279,10 +234,24 @@ public void configureClientInboundChannel(ChannelRegistration registration) {
 }
 ```
 
+**Trimiterea după commit.** Dacă tranzacția ofertei face rollback, metoda nu rulează deloc:
+
+```java
+@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+public void onBidPlaced(BidPlacedEvent event) {
+    try {
+        messaging.convertAndSend("/topic/auctions/" + event.auctionId(), envelope(EventType.BID_PLACED, event));
+    } catch (RuntimeException ex) {
+        log.warn("BID_PLACED for auction {} not delivered: {}", event.auctionId(), ex.getMessage());
+    }
+}
+```
+
 ### 7.4 Decizii și capcane
 
-- **Nu adăuga `spring-boot-starter-security`** în notification-service. Ar bloca toate endpoint-urile cu login implicit. JWT-ul se validează doar cu biblioteca JOSE, în interceptor.
-- **`convertAndSendToUser(userId, …)`:** primul argument este numele principalului, adică userId ca text (`"7"`), nu username-ul.
+- **Nu adăuga `spring-boot-starter-security`** în auction-service. Ar bloca toate endpoint-urile cu login implicit. JWT-ul se validează doar cu biblioteca JOSE, în interceptor; restul identității vine din `X-User-Name`, pus de gateway.
+- **`convertAndSendToUser(username, …)`:** primul argument este numele principalului, adică username-ul.
+- **`@TransactionalEventListener` fără tranzacție activă nu rulează** (implicit `fallbackExecution = false`). Dacă un mesaj nu pleacă, verifică dacă evenimentul a fost publicat dintr-o metodă `@Transactional`.
 - **Simple broker-ul este în memorie:** la repornirea serviciului, clienții se reconectează singuri (`reconnectDelay`), iar front-end-ul reîncarcă datele prin REST.
 - **Originile WebSocket:** `WS_ALLOWED_ORIGIN_PATTERNS` trebuie să includă originea paginii (în cloud, domeniul public).
 - **nginx:** pentru `/ws` sunt necesare `proxy_http_version 1.1`, `Upgrade` și `Connection "upgrade"`, plus `proxy_read_timeout` mare. Toate sunt deja în `frontend/nginx.conf`.
@@ -304,24 +273,22 @@ public void configureClientInboundChannel(ChannelRegistration registration) {
 
 | Aștepți de la | Ce | Cum te deblochezi |
 |---|---|---|
-| D | JWT-ul emis de user-service (secretul comun) | generezi un token de test cu același secret (jwt.io, HS256) |
-| M, K | evenimentele reale | le trimiți manual din Postman |
+| D | JWT-ul emis de user-service (secretul comun) | generezi un token de test cu același secret (jwt.io, HS256, `sub` = un username) |
+| M, K | evenimentele Spring | record-uri provizorii cu aceleași câmpuri și testele tale |
 | D | acces de administrator pentru secrete și protecție | îi ceri lui D să ruleze comenzile `gh api` |
 
 | Așteaptă de la tine | Ce | Când |
 |---|---|---|
-| toți | stack-ul care rulează local, CI verde | S0 |
-| M, K | `POST /internal/events` | S1 (ei au stub-uri până atunci) |
-| A | WebSocket prin gateway, cozile private | S1–S2 |
-| D | implementarea în cloud pentru prezentări | S3–S4 |
+| toți | stack-ul nou care rulează local, CI verde | prima zi din S3 |
+| A | WebSocket prin gateway (S3), cozile private (S4) | S3–S4 |
+| D | implementarea în cloud pentru prezentarea finală | S4 |
 
 ## 9. Documentație
 
 | Ce | Fișier | Termen |
 |---|---|---|
-| Raport cap. 8 (infrastructura) | `docs/raport-tehnic/src/08-infrastructura.md` | 24.11 |
-| Diagrama de deployment, diagrama de clase notification-service | `docs/uml/deployment.puml`, `class-notification-service.puml` | S2 / S1 |
-| ADR-005 (cloud) | `docs/decisions/ADR-005-cloud-platform.md` | S2 |
+| ADR-006 (cloud) | `docs/decisions/ADR-006-cloud-platform.md` | S3 |
+| Diagrama de deployment | `docs/uml/deployment.puml` | S4, după cloud |
 | Depanare Docker (README-ul echipei) | `docs/team/README.md` §8 | continuu |
 
 ## 10. Git zilnic
@@ -330,17 +297,17 @@ public void configureClientInboundChannel(ChannelRegistration registration) {
 git checkout r/devops
 git fetch origin && git merge origin/develop
 # ... lucrezi ...
-git add notification-service/ docker-compose*.yml .github/ postman/
-git commit -m "ci: run newman against docker compose"
+git add auction-service/src/main/java/ro/unitbv/liveauction/auction/live docker-compose*.yml .github/ postman/
+git commit -m "feat(live): send bid events after commit"
 git push origin r/devops
-gh pr create --base develop --head r/devops --title "ci: newman in CI" --body "Closes #<nr>"
+gh pr create --base develop --head r/devops --title "feat(live): bid events over STOMP" --body "Closes #<nr>"
 ```
 
 **Conflicte de merge:** [CONTRIBUTING §5](../../CONTRIBUTING.md#5-conflicte-de-merge). Pentru fișierele YAML, verifică după rezolvare cu `docker compose config --quiet`.
 
 ## 11. Definition of Done
 
-- [ ] `./mvnw -B verify` e verde (notification-service); `docker compose config --quiet` trece;
+- [ ] `./mvnw -B verify` e verde în `auction-service`; `docker compose config --quiet` trece;
 - [ ] criteriile „Gata când…” sunt îndeplinite;
 - [ ] colecția Postman rulează în Newman;
 - [ ] nu există secrete în fișiere sau în loguri de CI;
@@ -351,6 +318,7 @@ gh pr create --base develop --head r/devops --title "ci: newman in CI" --body "C
 
 - **Spring WebSocket / STOMP:** <https://docs.spring.io/spring-framework/reference/web/websocket/stomp.html>
 - **Autentificarea STOMP cu token:** <https://docs.spring.io/spring-framework/reference/web/websocket/stomp/authentication-token-based.html>
+- **Evenimente tranzacționale:** <https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html>
 - **Docker Compose:** <https://docs.docker.com/compose/>
 - **Healthcheck-uri:** <https://docs.docker.com/reference/compose-file/services/#healthcheck>
 - **GitHub Actions:** <https://docs.github.com/en/actions>
@@ -359,6 +327,6 @@ gh pr create --base develop --head r/devops --title "ci: newman in CI" --body "C
 - **Pe cine întrebi:**
   - JWT, gateway și secrete: **D**;
   - contractele evenimentelor: **M**;
-  - închiderea licitațiilor: **K**;
+  - închiderea licitațiilor și fișierele comune din auction-service: **K**;
   - front-end și nginx: **A**.
 - **Dacă folosești un asistent AI:** pune-l să citească întâi `CLAUDE.md`, ghidul acesta și `docs/api-contracts.md`.

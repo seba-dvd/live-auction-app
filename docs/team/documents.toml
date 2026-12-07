@@ -27,7 +27,7 @@ chapters = ["D.md"]
 [[documents]]
 output = "docx/Ghid_M.docx"
 title = "M — Technical Lead"
-subtitle = "bidding-service, contracte API, arhitectură · ramura m/bidding"
+subtitle = "modulul bid din auction-service, contracte API, arhitectură · ramura m/bidding"
 header_odd = "Live Auction App — Ghidul lui M"
 team_ids = ["M"]
 chapters = ["M.md"]
@@ -35,7 +35,7 @@ chapters = ["M.md"]
 [[documents]]
 output = "docx/Ghid_K.docx"
 title = "K — Scrum Master"
-subtitle = "auction-service + baza de date · ramura k/auction"
+subtitle = "modulul auction din auction-service + baza de date · ramura k/auction"
 header_odd = "Live Auction App — Ghidul lui K"
 team_ids = ["K"]
 chapters = ["K.md"]
@@ -51,7 +51,7 @@ chapters = ["A.md"]
 [[documents]]
 output = "docx/Ghid_R.docx"
 title = "R — DevOps Engineer"
-subtitle = "notification-service + infrastructură · ramura r/devops"
+subtitle = "modulul live din auction-service + infrastructură · ramura r/devops"
 header_odd = "Live Auction App — Ghidul lui R"
 team_ids = ["R"]
 chapters = ["R.md"]

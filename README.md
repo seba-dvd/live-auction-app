@@ -18,21 +18,14 @@ Platformă de licitații live cu **monede virtuale**, realizată la disciplina *
 flowchart LR
   B["Browser (React + Vite)"] -->|"/api, /ws"| F["frontend: nginx :3000"]
   F --> G["api-gateway :8080 (validare JWT)"]
-  G --> U["user-service :8081"]
-  G --> A["auction-service :8082"]
-  G --> BI["bidding-service :8083"]
-  G -->|WebSocket| N["notification-service :8084"]
-  BI -->|"REST /internal"| U
-  BI -->|"REST /internal"| A
-  A -->|"REST /internal"| U
-  BI -->|"REST /internal/events"| N
-  A -->|"REST /internal/events"| N
-  U --- DB[("MySQL 8.4: user_db, auction_db, bidding_db")]
+  G --> U["user-service :8081 (conturi, JWT, portofel)"]
+  G -->|"REST + WebSocket"| A["auction-service :8082 (module: auction, bid, live)"]
+  A -->|"REST /internal/wallet"| U
+  U --- DB[("MySQL 8.4: user_db, auction_db")]
   A --- DB
-  BI --- DB
 ```
 
-Detalii complete, diagrame UML și fluxurile principale: [docs/architecture.md](docs/architecture.md).
+Două microservicii în spatele unui gateway: ofertele și notificările live sunt module ale auction-service ([ADR-005](docs/decisions/ADR-005-arhitectura-simplificata.md), 07.12.2026). Conturile folosesc tabelele Spring Security `users` și `authorities`. Detalii complete, diagrame UML și fluxurile principale: [docs/architecture.md](docs/architecture.md).
 
 ## Pornire rapidă
 
@@ -60,9 +53,7 @@ Pentru a lucra la un singur serviciu: pornești restul cu Compose și rulezi ser
 | frontend (Vite dev) | 5173 | `npm run dev` | — |
 | api-gateway | 8080 | `docker-compose.yml` | — |
 | user-service | 8081 | `docker-compose.override.yml` | <http://localhost:8081/swagger-ui.html> |
-| auction-service | 8082 | `docker-compose.override.yml` | <http://localhost:8082/swagger-ui.html> |
-| bidding-service | 8083 | `docker-compose.override.yml` | <http://localhost:8083/swagger-ui.html> |
-| notification-service | 8084 | `docker-compose.override.yml` | <http://localhost:8084/swagger-ui.html> |
+| auction-service (REST + `/ws`) | 8082 | `docker-compose.override.yml` | <http://localhost:8082/swagger-ui.html> |
 | MySQL 8.4 | 3306 | `docker-compose.override.yml` | — |
 
 `docker-compose.override.yml` se încarcă automat în dezvoltare. În producție se folosește `docker-compose.prod.yml`, care publică doar front-end-ul.
@@ -78,7 +69,7 @@ Pentru a lucra la un singur serviciu: pornești restul cu Compose și rulezi ser
 | [docs/uml/](docs/uml/README.md) | Diagrame UML (surse PlantUML); imaginile sunt în [docs/diagrams/png/](docs/diagrams/png/) |
 | [docs/product/backlog.md](docs/product/backlog.md) | User stories cu criterii de acceptanță și prioritate MoSCoW |
 | [docs/project-charter/](docs/project-charter/README.md) | Carta proiectului (Word + PDF) |
-| [docs/raport-tehnic/](docs/raport-tehnic/README.md) | Raport Tehnic: Proiectare (termen 30.11.2026), Word + PDF |
+| [docs/raport-tehnic/](docs/raport-tehnic/README.md) | Raport Tehnic: Proiectare (predat 02.12.2026, revizuit 07.12.2026), Word + PDF |
 | [docs/team/README.md](docs/team/README.md) | Organizarea echipei, calendarul sprinturilor, riscuri, depanare |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Fluxul Git, ramuri, PR-uri, rezolvarea conflictelor |
 | [CLAUDE.md](CLAUDE.md) | Instrucțiuni pentru asistenții AI (identic cu [AGENTS.md](AGENTS.md)) |
@@ -90,9 +81,9 @@ Pentru a lucra la un singur serviciu: pornești restul cu Compose și rulezi ser
 | ID | Membru | Rol în curs | Responsabil de | Ramură | Ghid |
 |---|---|---|---|---|---|
 | D | Pilat David Sebastian | Project Manager | `user-service`, `api-gateway` | `d/user-gateway` | [docs/team/D.md](docs/team/D.md) |
-| M | Mituleci Tudor | Technical Lead | `bidding-service`, contracte API, arhitectură | `m/bidding` | [docs/team/M.md](docs/team/M.md) |
-| K | Kubanda Andrei | Scrum Master | `auction-service`, baza de date | `k/auction` | [docs/team/K.md](docs/team/K.md) |
+| M | Mituleci Tudor | Technical Lead | modulul `bid` din `auction-service`, contracte API, arhitectură | `m/bidding` | [docs/team/M.md](docs/team/M.md) |
+| K | Kubanda Andrei | Scrum Master | `auction-service` (modulul `auction`), baza de date | `k/auction` | [docs/team/K.md](docs/team/K.md) |
 | A | Nicolescu Andreas | Product Owner | `frontend`, backlog, diagrama use case | `a/frontend` | [docs/team/A.md](docs/team/A.md) |
-| R | Luncașu Răzvan | DevOps Engineer | `notification-service`, Docker/CI/CD/Cloud, Postman | `r/devops` | [docs/team/R.md](docs/team/R.md) |
+| R | Luncașu Răzvan | DevOps Engineer | modulul `live` din `auction-service`, Docker/CI/CD/Cloud, Postman | `r/devops` | [docs/team/R.md](docs/team/R.md) |
 
 **Primul pas pentru fiecare membru:** citește ghidul tău din `docs/team/<ID>.md` (are și o versiune Word în `docs/team/docx/`).

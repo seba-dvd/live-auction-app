@@ -1,7 +1,7 @@
 # CLAUDE.md: guidance for AI coding assistants
 
 **Live Auction App** is a 5-person university project (Universitatea Transilvania din Brașov, course "Proiect de Software pentru Telecomunicații", Agile/Scrum). Users run live auctions with fake coins. The repo is a monorepo:
-- 5 Spring Boot **4.1** microservices (Java 21, Maven, no Lombok)
+- 3 Spring Boot **4.1** services (Java 21, Maven, no Lombok): api-gateway, user-service, auction-service ([ADR-005](docs/decisions/ADR-005-arhitectura-simplificata.md), 07.12.2026)
 - a React + Vite + TypeScript front-end
 - MySQL 8.4
 - Docker Compose and GitHub Actions CI
@@ -24,9 +24,10 @@ Team docs are in **Romanian**. Code, identifiers, comments and commit messages a
 |---|---|---|
 | `api-gateway/` | D | Spring Cloud Gateway Server WebFlux, JWT validation, header propagation, CORS |
 | `user-service/` | D | Auth (register/login, JWT issuing), users, wallet, reservations, settlements |
-| `auction-service/` | K | Auctions, photos, lifecycle scheduler, anti-sniping |
-| `bidding-service/` | M | Place bid (locking, reservations, compensation), bid history |
-| `notification-service/` | R | STOMP over WebSocket, `/internal/events` routing |
+| `auction-service/` | K | Host service. Module `auction`: auctions, photos, lifecycle scheduler; shared `config/`, `exception/`, `pom.xml`, migrations |
+| `auction-service/**/bid/` | M | Module `bid`: place bid (lock on the `auctions` row, reservation, anti-sniping), bid history |
+| `auction-service/**/live/` | R | Module `live`: STOMP over WebSocket, JWT on CONNECT, events sent after commit |
+| `auction-service/**/client/` | K + M | `WalletClient`, the only service-to-service call |
 | `frontend/` | A | React SPA (router, auth context, live auction page) |
 | `db/`, `docker-compose*.yml`, `.github/`, `postman/`, `tools/ws-test.html` | R | Infrastructure, CI/CD, Postman |
 | `docs/api-contracts.md`, `docs/architecture.md`, `docs/decisions/`, `docs/uml/` | M | Contracts, architecture, ADRs, UML |
@@ -36,23 +37,24 @@ Team docs are in **Romanian**. Code, identifiers, comments and commit messages a
 
 ## Ports
 
-gateway 8080 · user 8081 · auction 8082 · bidding 8083 · notification 8084 · MySQL 3306 · front-end 5173 (Vite dev) / 3000 (nginx in Docker).
+gateway 8080 · user 8081 · auction 8082 (REST + `/ws`) · MySQL 3306 · front-end 5173 (Vite dev) / 3000 (nginx in Docker).
 
 ## Conventions (non-negotiable)
 
 **Code structure**
-- **Packages:** `ro.unitbv.liveauction.<gateway|user|auction|bidding|notification>`, with layered sub-packages `config, controller, dto, entity, repository, service, client, exception`.
+- **Packages:** `ro.unitbv.liveauction.gateway` and `ro.unitbv.liveauction.user` use layered sub-packages (`config, controller, dto, entity, repository, service, exception`). `ro.unitbv.liveauction.auction` is split by feature: `auction` (K), `bid` (M), `live` (R), `client` (K + M), plus the shared `config` and `exception`. Each member works only in their own package; shared files change through a PR reviewed by K.
 - **DTOs:** Java **records**. Never expose JPA entities from controllers. Bean Validation on every request body. Usernames match `^[a-zA-Z0-9_.-]{3,30}$`.
 
 **Security**
-- **Authentication:** user-service issues HS256 JWTs with `sub` = userId, `username`, `roles`, 60 min, secret `JWT_SECRET` ≥ 32 bytes.
-- **Gateway duties:** the **api-gateway** validates JWTs. It strips client-sent `X-User-Id`, `X-User-Name` and `X-Internal-Key`, then adds `X-User-Id` / `X-User-Name` from the token. Downstream services trust these headers and **never parse JWTs**.
-- **WebSocket exception:** notification-service validates the JWT sent in the STOMP `CONNECT` frame (`Authorization: Bearer …`) to enable private queues.
+- **Accounts:** the Spring Security JDBC tables `users(username, password, enabled)` + `authorities(username, authority)`; login uses `JdbcUserDetailsManager` + BCrypt. `username` is the user's identity everywhere (no numeric user id).
+- **Authentication:** user-service issues HS256 JWTs with `sub` = username and `roles`, 60 min, secret `JWT_SECRET` ≥ 32 bytes.
+- **Gateway duties:** the **api-gateway** validates JWTs. It strips client-sent `X-User-Name` and `X-Internal-Key`, then adds `X-User-Name` (= `sub`) from the token. Downstream services trust these headers and **never parse JWTs**.
+- **WebSocket exception:** auction-service (module `live`) validates the JWT sent in the STOMP `CONNECT` frame (`Authorization: Bearer …`) to enable private queues.
 - **Public routes:** `POST /api/auth/**`, `GET /api/auctions/**` except `GET /api/auctions/mine`, `GET /api/bids/auction/**`, `/ws/**`, `/actuator/health`. Everything else under `/api/**` requires a JWT.
 - **Internal API:** `/internal/**` with header `X-Internal-Key: ${INTERNAL_API_KEY}`. Called service-to-service on the Docker network and **never routed by the gateway**, which answers 404.
 
 **Service-to-service calls**
-- **Clients:** Spring `RestClient` or `@HttpExchange` interfaces. Base URLs come from `USER_SERVICE_URL`, `AUCTION_SERVICE_URL`, `BIDDING_SERVICE_URL` and `NOTIFICATION_SERVICE_URL`, defaulting to `http://localhost:808x`. Timeouts: connect 2 s, read 5 s.
+- **Clients:** Spring `RestClient` or `@HttpExchange` interfaces. The only call is auction-service → user-service (`WalletClient`, `/internal/wallet/**`), base URL `USER_SERVICE_URL` (default `http://localhost:8081`). Modules inside auction-service talk through Java calls and Spring events (`@TransactionalEventListener(AFTER_COMMIT)` for live messages), never HTTP. Timeouts: connect 2 s, read 5 s.
 - **Stubs:** every client is an interface with a `@Profile("stub")` in-memory implementation.
 
 **API behaviour**
@@ -62,7 +64,7 @@ gateway 8080 · user 8081 · auction 8082 · bidding 8083 · notification 8084 �
 - **Pagination:** Spring Data `Pageable`. Responses use the `PagedModel` JSON shape: `content` + `page{size, number, totalElements, totalPages}`.
 
 **Persistence and configuration**
-- **Migrations:** Flyway in `src/main/resources/db/migration`, with `ddl-auto: validate`. `V1__init.sql` may be edited until **30.11.2026**; after that, only new `V<n>__<desc>.sql` files.
+- **Migrations:** Flyway in `src/main/resources/db/migration`, with `ddl-auto: validate`. `V1__init.sql` was rewritten once, on 07.12.2026, for ADR-005 (everyone runs `docker compose down -v` once); from now on only new `V<n>__<desc>.sql` files.
 - **Configuration:** `application.yml` uses `${ENV_VAR:local-default}`. Every service runs from IntelliJ against the Compose MySQL with zero extra setup.
 - **Tests:** the default context-load test uses the `test` profile (H2 in MySQL mode, Flyway off, `create-drop`), so `./mvnw verify` needs neither MySQL nor Docker. Real-MySQL tests use Testcontainers and need Docker.
 
@@ -103,7 +105,7 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 ## Git workflow
 
 - **Branches:** `main` (stable; only PRs from `develop`, merged by D at sprint end). `develop` (integration; only PRs from personal branches). Personal branches: `d/user-gateway`, `m/bidding`, `k/auction`, `a/frontend`, `r/devops`.
-- **Commits and PRs:** Conventional Commits with scope (`feat(bidding): add bid history endpoint`). The PR body contains `Closes #<issue>`. Merge commits only.
+- **Commits and PRs:** Conventional Commits with scope (`feat(bid): add bid history endpoint`). The PR body contains `Closes #<issue>`. Merge commits only.
 - **After every merge into `develop`:** `git fetch origin && git merge origin/develop` on your branch.
 - **Never** commit `.env`, secrets or tokens, and never force-push.
 
@@ -125,6 +127,7 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 - 2026-11-26 — David lucrează în **VS Code** (Extension Pack for Java, JDK 21) și prezintă la final în **IntelliJ**; instrucțiunile de rulare se dau pentru VS Code (David).
 - 2026-11-26 — Raportul cap. 9–10 descrie securitatea ca „proiectată” și are tabele de stadiu datate 26.11 (David).
 - 2026-12-02 — termenul Raportului a fost amânat de coordonator pentru **02.12 seara**; colegii își revizuiesc capitolele până la **20:00**, D asamblează până la 22:00. Instrucțiunile: `docs/raport-tehnic/GHID-REVIZUIRE.md` + comentarii în #42, #64, #85, #105 (David).
+- 2026-12-07 — după observațiile coordonatorului la Raportul Tehnic, arhitectura devine **api-gateway + user-service + auction-service**: ofertele sunt modulul `bid` (M), iar notificările live modulul `live` (R), ambele în auction-service. Conturile stau în `users` + `authorities`, exact ca în Lecția 4, slide 17, iar `username` e identitatea peste tot. `V1__init.sql` s-a rescris o dată (toți rulează `docker compose down -v`). Raportul s-a scurtat la 8 capitole și se retrimite; ghidurile și issues s-au refăcut pentru S3–S4 ([ADR-005](docs/decisions/ADR-005-arhitectura-simplificata.md)) (David).
 
 ## Capcane cunoscute
 
@@ -138,7 +141,10 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 - Nu există `pom.xml` rădăcină: fiecare serviciu se construiește din folderul lui (`./mvnw`).
 - `scripts/github/create_issues.py` pică în consola Windows la caracterele cu diacritice (UTF-8); neremediat (ocolire probabilă, netestată: `PYTHONIOENCODING=utf-8`).
 - Docs pentru oameni despre Docker/porturi: `docs/team/README.md` (depanare).
-- Cap. 9 din Raportul Tehnic descrie modelul de securitate proiectat; tabelul „Stadiul implementării” (cap. 9) și „Stadiul la data predării” (cap. 10) trebuie actualizate când se termină D-S1-02…06. În cod, gateway-ul are încă `anyExchange().permitAll()`.
+- Raportul Tehnic (cap. 4) descrie securitatea (`users`/`authorities` + JWT) ca proiectată; în cod, gateway-ul are încă `anyExchange().permitAll()`.
+- **`JdbcUserDetailsManager.createUser` nu merge pe `users`:** tabelul are coloane obligatorii în plus (`email`, `display_name`, `created_at`). Înregistrarea salvează prin JPA; `JdbcUserDetailsManager` servește doar la login.
+- **`AUCTION_ENDED` pleacă după decontare** (architecture §6.2). În S3, jobul închide licitația ca `PENDING`, fără eveniment, iar front-end-ul reîncarcă detaliile când cronometrul ajunge la zero. Evenimentul, împreună cu `AUCTION_WON` și `AUCTION_SOLD`, vine în S4, cu decontarea.
+- **Trei membri în auction-service (K, M, R):** fiecare lucrează doar în pachetul lui (`auction`, `bid`, `live`). Fișierele comune (`pom.xml`, `application.yml`, handler-ul de erori, migrațiile) se schimbă prin PR revizuit de K; `@TransactionalEventListener(AFTER_COMMIT)` nu rulează dacă evenimentul nu e publicat într-o tranzacție.
 
 - **Unelte locale:** hook-ul GateGuard cere, la prima modificare a fiecărui fișier și la comenzile Bash „distructive”, referințele, scopul și instrucțiunea citată; în PowerShell, `gh ... --jq '...'` se strică la ghilimele, deci `gh` cu `--jq` se rulează din Bash.
 
@@ -146,14 +152,29 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 
 Actualizat 2026-12-07, prima zi din sprintul S3 (07.12–20.12).
 
-- **Raportul Tehnic:** asamblat pe `d/user-gateway` (`7f580a8`) și intrat în `main` prin PR #151/#154 (03.12). Predarea la coordonator: de confirmat.
-- `develop` (`e2f1171`, 03.12) are în plus PR #155 (kitul de agenți Claude rămâne local); `main` e la `68e5b6b`.
-- Toți cei 5 membri sunt colaboratori pe GitHub (inclusiv `adevaratulrazvanlrs`).
-- **D-S1-01 (#5) în lucru, scris de David:** `Role` și `TransactionType` sunt gata și corecte. `User.java` e început, dar incomplet: lipsesc import-urile, câmpurile `email`, `passwordHash`, `displayName`, constructorul public, getterii și setterii `setEmail`/`setDisplayName` (fișierele nu sunt comise).
-- Docker merge (MySQL din Compose rulează `healthy`); Spring Boot Extension Pack pentru VS Code nu e instalat încă.
-- Ramurile `m/bidding`, `k/auction`, `a/frontend`, `r/devops` n-au lucru peste schelet. Tag-ul `v0.1.0` nu există.
-- **Următorul pas:** David termină `User.java` și cere review; apoi `Wallet`, `WalletTransaction`, cele 3 repository-uri, pornirea pe MySQL (`./mvnw spring-boot:run` din `user-service`), `./mvnw -B verify`, commit `feat(user): ...`.
-- **Rămase deschise:** board-ul GitHub Project (cere `gh auth refresh -s project`); tag-ul `v0.1.0`/`v0.2.0`; ramura locală `d/user-gateway` e în urma lui `develop` (de făcut `git merge origin/develop`).
+- **Raportul Tehnic:** coordonatorul a cerut 5 remedieri:
+  - mai puțină redundanță;
+  - o arhitectură mai simplă;
+  - diagramele de clase și use case după Lecția 1, slide 8–11;
+  - diagrama bazei de date;
+  - `users`/`authorities` după Lecția 4, slide 17.
+- **Remedierea** e pe ramura locală `chore/simplify-architecture` (din `d/user-gateway`, nepublicată):
+  - ADR-005 + contractele v2 (`b5765b0`);
+  - diagramele refăcute (`eb49ac8`);
+  - Raportul scurtat la 8 capitole / 40 de pagini (`703bbd8`);
+  - codul și infrastructura pe 2 servicii (`8dae69f`);
+  - ghidurile, backlog-ul și Carta pentru S3–S4.
+
+  PDF-ul Raportului nu a fost verificat vizual.
+- **Rămâne:**
+  - sincronizarea issues (`scripts/github/sync_issues.py`: întâi dry-run, apoi aprobarea lui David);
+  - verificarea în Docker (`docker compose down -v && docker compose up -d --build`);
+  - push + PR spre `develop`;
+  - retrimiterea Raportului și mesajul pentru echipă.
+- **D-S3-02 (fostul D-S1-01), scris de David:** `Role.java`, `TransactionType.java` și `User.java` sunt necomise. `User` trebuie adaptat noii scheme: `@Id String username`, `password`, `enabled` și rolurile din `authorities` (`@ElementCollection`, valorile `ROLE_USER`/`ROLE_ADMIN`). Pașii sunt în `docs/team/D.md` §6–7.
+- **Mediul:** Docker merge, dar Spring Boot Extension Pack pentru VS Code nu e instalat încă.
+- **Ramurile colegilor:** `m/bidding`, `k/auction`, `a/frontend` și `r/devops` n-au lucru peste schelet, deci simplificarea nu strică munca nimănui. Tag-urile `v0.x` nu există.
+- **Rămase deschise:** board-ul GitHub Project (cere `gh auth refresh -s project`).
 
 Istoricul sesiunilor: `docs/jurnal.md`.
 

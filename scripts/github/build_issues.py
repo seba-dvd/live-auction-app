@@ -20,9 +20,10 @@ MILESTONES = {
     "S3": "S3 Timp real & integrare",
     "S4": "S4 Cloud & final",
 }
+# Backlog components: services, plus the bid and live modules of auction-service (ADR-005).
 AREA_BY_COMPONENT = {
-    "frontend": "area:frontend", "user-service": "area:user", "auction-service": "area:auction",
-    "bidding-service": "area:bidding", "notification-service": "area:notification", "api-gateway": "area:gateway",
+    "frontend": "area:frontend", "user-service": "area:user", "api-gateway": "area:gateway",
+    "auction-service": "area:auction", "auction-service/bid": "area:bid", "auction-service/live": "area:live",
 }
 RE_TASK = re.compile(r"^- \[ \] \*\*(?P<id>([DMKAR])-(S\d)-\d{2}) · (?P<title>.+?)\*\*\s*$")
 RE_STORY = re.compile(r"^### (?P<id>US-\d{2}) · (?P<title>.+?)\s*$")
