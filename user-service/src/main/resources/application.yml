@@ -41,7 +41,7 @@ app:
   # Shared secret expected in the X-Internal-Key header of /internal/** calls.
   internal-api-key: ${INTERNAL_API_KEY:dev-only-internal-api-key}
   jwt:
-    # HS256 secret (>= 32 bytes) shared with the api-gateway and notification-service.
+    # HS256 secret (>= 32 bytes) shared with the api-gateway and auction-service (STOMP CONNECT).
     secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
   wallet:

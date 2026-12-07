@@ -1,4 +1,4 @@
-package ro.unitbv.liveauction.bidding;
+package ro.unitbv.liveauction.auction;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

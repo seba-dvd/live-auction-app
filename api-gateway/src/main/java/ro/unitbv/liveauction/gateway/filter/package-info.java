@@ -1,5 +1,5 @@
 /**
- * Global filters: strip client-sent X-User-Id / X-User-Name / X-Internal-Key, add X-User-Id / X-User-Name from the JWT.
+ * Global filters: strip client-sent X-User-Name / X-Internal-Key, add X-User-Name = the JWT sub (username).
  * <p>
  * TODO(D): implement according to docs/team/D.md and docs/api-contracts.md.
  */

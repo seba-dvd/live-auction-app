@@ -14,8 +14,7 @@
 /docs/project-charter/          @seba-dvd
 /docs/raport-tehnic/            @seba-dvd
 
-# M: bidding-service, contracts, architecture, ADRs, UML (Mituleci Tudor)
-/bidding-service/               @TudorMituleci
+# M: bid module of auction-service, contracts, architecture, ADRs, UML (Mituleci Tudor)
 /docs/api-contracts.md          @TudorMituleci
 /docs/architecture.md           @TudorMituleci
 /docs/decisions/                @TudorMituleci
@@ -25,12 +24,16 @@
 /auction-service/               @KubandaAndrei
 /docs/database/                 @KubandaAndrei
 
+# auction-service modules of M and R (after /auction-service/: the last matching pattern wins)
+/auction-service/**/bid/        @TudorMituleci
+/auction-service/**/client/     @KubandaAndrei @TudorMituleci
+/auction-service/**/live/       @adevaratulrazvanlrs
+
 # A: front-end, product backlog (Nicolescu Andreas)
 /frontend/                      @AndreasNicolescu
 /docs/product/                  @AndreasNicolescu
 
-# R: notification-service, infrastructure, CI/CD, Postman (Luncasu Razvan)
-/notification-service/          @adevaratulrazvanlrs
+# R: live module of auction-service, infrastructure, CI/CD, Postman (Luncasu Razvan)
 /db/                            @adevaratulrazvanlrs
 /docker-compose*.yml            @adevaratulrazvanlrs
 /.github/                       @adevaratulrazvanlrs

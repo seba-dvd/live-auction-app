@@ -1,4 +1,4 @@
-package ro.unitbv.liveauction.bidding;
+package ro.unitbv.liveauction.auction;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
