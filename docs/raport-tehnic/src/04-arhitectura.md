@@ -1,21 +1,28 @@
-<!-- Responsabil: M (Technical Lead). Sursa detaliată: docs/architecture.md. Versiunea 3 (07.12.2026): scurtată la 8–12 pagini. -->
+<!-- Responsabil: M (Technical Lead), cu input de la A (use case), D și K (clase). Cerința 4: modelarea arhitecturii sistemului. Surse: docs/uml/class-diagram.puml, docs/uml/use-case.puml. Versiunea 4 (07.12.2026): structura cerută la curs. -->
 
-# Arhitectura sistemului
+# Modelarea arhitecturii sistemului
 
-Aplicația are o **arhitectură cu microservicii** [3]: două servicii Spring Boot, fiecare cu schema lui de bază de date, în spatele unui **API gateway**, punctul unic de intrare pentru front-end. Ofertele și notificările în timp real lucrează direct pe datele licitației, de aceea sunt module ale auction-service, nu servicii separate.
+**Live Auction App** este o platformă web de licitații în timp real, cu monede virtuale: utilizatorii creează licitații și licitează, iar ofertele noi apar instantaneu la toți cei care urmăresc licitația. Sistemul are o arhitectură cu microservicii [3]: un API gateway, punctul unic de intrare, și două microservicii Spring Boot care comunică prin REST, **user-service** (conturi, autentificare, portofel) și **auction-service** (licitații, oferte, notificări prin WebSocket). Fiecare microserviciu are schema lui în baza de date (capitolul 3), iar toate componentele rulează în containere Docker, cu Docker Compose. Arhitectura este modelată prin diagrama de clase și diagrama cazurilor de utilizare.
 
-![Diagrama de componente a sistemului](../../diagrams/png/component.png)
+## Diagrama de clase
 
-- **api-gateway** (Spring Cloud Gateway) rutează cererile, validează tokenul JWT și transmite identitatea utilizatorului în header-ul `X-User-Name`.
-- **user-service** gestionează conturile, autentificarea, portofelul și decontările (schema `user_db`).
-- **auction-service** (schema `auction_db`) are patru module: `auction` (licitații, fotografii și jobul care pornește și închide licitațiile), `bid` (plasarea ofertelor), `live` (WebSocket) și `client` (apelurile către user-service).
+Fiecare clasă are cele trei compartimente din curs [1]: numele, atributele cu tipul lor și operațiile. Relațiile folosite sunt asocierea cu multiplicități, compoziția (romb plin) și dependența (linie punctată cu săgeată). Clasele sunt grupate pe cele două microservicii.
 
-**Comunicarea.** Front-end-ul apelează serviciile prin gateway, cu REST/JSON. auction-service apelează user-service prin REST intern, protejat cu o cheie secretă (`X-Internal-Key`), ca să rezerve și să deconteze fonduri; căile `/internal/**` nu sunt expuse prin gateway. Evenimentele în timp real pleacă după commit prin STOMP peste WebSocket [6], pe topicul licitației sau în coada privată a unui utilizator.
+![Diagrama de clase](../../diagrams/png/class-diagram.png)
 
-**Plasarea unei oferte.** Modulul `bid` execută oferta într-o singură tranzacție, cu un lock pesimist (`SELECT … FOR UPDATE`) pe rândul licitației [7], deci ofertele simultane se execută una după alta. Pașii sunt: verifică licitația și suma minimă, rezervă fondurile în user-service, actualizează prețul și liderul, aplică anti-sniping și eliberează rezervarea fostului lider. Notificările pleacă doar după commit, ca să nu anunțe o ofertă anulată.
+- **user-service:** `User` (tabelul `users`) are unul sau mai multe roluri (`Authority`), un profil (`UserProfile`) și un portofel (`Wallet`). Portofelul compune rezervările (`WalletReservation`) și istoricul tranzacțiilor (`WalletTransaction`), iar `WalletSettlement` înregistrează fiecare decontare.
+- **auction-service:** `Auction` păstrează starea licitației (preț, lider, sfârșit, stare) și compune până la cinci fotografii (`AuctionPhoto`); fiecare ofertă (`Bid`) aparține unei licitații.
+- **Între microservicii** nu există asocieri între obiecte: clasele se referă una la alta prin username sau prin identificatorul licitației, ca dependențe `<<ref. logică>>`.
 
-**Securitatea.** Conturile folosesc tabelele Spring Security `users` și `authorities` (capitolul 7). La autentificare, `JdbcUserDetailsManager` [4] citește utilizatorul și rolurile lui, iar parola se verifică cu BCrypt. user-service emite apoi un JSON Web Token [5] semnat HS256, valabil 60 de minute. Gateway-ul validează tokenul, șterge header-ele de identitate trimise de client și adaugă `X-User-Name`, deci nimeni nu se poate da drept alt utilizator.
+## Diagrama cazurilor de utilizare
 
-**Infrastructura și testarea.** Fiecare componentă are o imagine Docker, iar Docker Compose pornește cinci containere: MySQL, user-service, auction-service, api-gateway și front-end. GitHub Actions compilează și testează codul la fiecare push, iar în sprintul S4 aplicația rulează pe o mașină virtuală în cloud. Testarea folosește teste unitare, teste pe MySQL real cu Testcontainers, colecția Postman și front-end-ul.
+Diagrama folosește notația din curs [1]: actorii stau în afara chenarului sistemului, asocierile sunt linii simple, iar relațiile `<<include>>` și `<<extend>>` sunt săgeți punctate.
 
-**Tehnologii:** Java 21, Spring Boot 4.1, Spring Cloud Gateway, MySQL 8.4 cu Flyway, React 19 cu TypeScript, Docker Compose și GitHub Actions.
+![Diagrama cazurilor de utilizare](../../diagrams/png/use-case.png)
+
+**Actorii.** *Vizitatorul* răsfoiește și urmărește licitațiile, își creează cont și se autentifică. *Utilizatorul autentificat* este o specializare a vizitatorului, iar *Licitantul* și *Vânzătorul* sunt specializări ale utilizatorului autentificat: un cont poate și vinde, și licita. *Planificatorul* este ceasul serverului, care pornește și închide licitațiile.
+
+**Relațiile dintre cazuri:**
+- „Plasare ofertă” include „Rezervare fonduri”, iar „Prelungire anti-sniping” o extinde, dacă oferta vine în ultimele 30 de secunde;
+- „Încărcare fotografii” extinde „Creare licitație”, dacă vânzătorul adaugă fotografii;
+- „Închidere licitație” include „Decontare”: câștigătorul plătește, iar vânzătorul încasează.

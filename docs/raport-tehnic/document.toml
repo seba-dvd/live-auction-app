@@ -16,18 +16,15 @@ city_year = "BRAȘOV, 2026"
 header_odd = "Live Auction App — Raport Tehnic: Proiectare"
 header_even = "Echipa Live Auction App"
 
-# Versiunea 3 (07.12.2026): 8–12 pagini; capitolele curg unul după altul, fără liste de figuri, acronime sau rezumat.
+# Versiunea 4 (07.12.2026): exact conținutul cerut la curs (modelul de dezvoltare, rolurile, baza de date,
+# arhitectura cu diagramele de clase și use case), maximum 12 pagini; capitolele curg unul după altul.
 front_matter = ["toc"]
-toc_levels = "1-1"
+toc_levels = "1-2"
 h1_page_break = false
 chapters = [
-  "src/01-descrierea-aplicatiei.md",
-  "src/02-metodologia.md",
-  "src/03-roluri.md",
+  "src/01-modelul-de-dezvoltare.md",
+  "src/02-roluri.md",
+  "src/03-baza-de-date.md",
   "src/04-arhitectura.md",
-  "src/05-cazuri-de-utilizare.md",
-  "src/06-diagrama-de-clase.md",
-  "src/07-baza-de-date.md",
-  "src/08-concluzii.md",
 ]
 back_matter = ["src/90-bibliografie.md"]

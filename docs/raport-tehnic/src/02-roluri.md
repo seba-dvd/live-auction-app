@@ -1,6 +1,6 @@
-<!-- Responsabil: D (Project Manager). Versiunea 3 (07.12.2026): scurtată la 8–12 pagini. -->
+<!-- Responsabil: D (Project Manager). Cerința 2: desemnarea și descrierea rolurilor și responsabilităților. Versiunea 4 (07.12.2026): structura cerută la curs. -->
 
-# Roluri și responsabilități
+# Roluri și responsabilități în cadrul echipei
 
 Fiecare membru are un rol de coordonare, dintre cele recomandate la curs [1], și o componentă tehnică pe care o implementează.
 

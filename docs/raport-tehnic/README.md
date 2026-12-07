@@ -1,10 +1,10 @@
-# Raport Tehnic: Proiectare (Tema 1, versiunea 3)
+# Raport Tehnic: Proiectare (Tema 1, versiunea 4)
 
-**Livrabilul de evaluare pe parcurs al cursului.** Prima versiune (02.12.2026) a primit 5 observații de la coordonator. **Versiunea 3 (07.12.2026)** le rezolvă astfel (versiunea 2, de 40 de pagini, a fost scurtată în aceeași zi la **11 pagini**):
+**Livrabilul de evaluare pe parcurs al cursului.** Prima versiune (02.12.2026) a primit 5 observații de la coordonator. **Versiunea 4 (07.12.2026)** le rezolvă astfel. Are **9 pagini** și exact cele patru părți cerute la curs (versiunile 2 și 3 din aceeași zi aveau 40, respectiv 11 pagini):
 
 | Observația coordonatorului | Ce s-a schimbat |
 |---|---|
-| 1. Prea multă informație redundantă | 11 pagini în loc de 65: 8 capitole scurte, doar diagramele cerute (componente, use case, clase, baza de date); detaliile rămân în `docs/` (contracte, arhitectură, ADR-uri) |
+| 1. Prea multă informație redundantă | 9 pagini în loc de 65, doar cele patru părți cerute și diagramele lor (baza de date, clase, use case); detaliile rămân în `docs/` (contracte, arhitectură, ADR-uri) |
 | 2. Arhitectura e prea complexă | două microservicii, user-service și auction-service, în spatele api-gateway ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)) |
 | 3. Diagrama de clase nu respectă Lecția 1 (slide-urile 8–11) | clase cu trei compartimente, atribute și operații tipizate, relații cu multiplicități; use case cu asocieri simple, `<<include>>` și `<<extend>>` ([docs/uml/](../uml/README.md)) |
 | 4. Baza de date: tabele și relații | diagrame în stil MySQL Workbench, cu toate coloanele, cheile și relațiile ([docs/database/](../database/README.md)) |
@@ -36,14 +36,10 @@ Instrucțiunile de revizuire pentru prima versiune (02.12) au rămas în [GHID-R
 
 | Nr. | Capitol | Fișier sursă | Responsabil | Cerință curs |
 |---|---|---|---|---|
-| 1 | Descrierea aplicației | `src/01-descrierea-aplicatiei.md` | A | — |
-| 2 | Metodologia de dezvoltare | `src/02-metodologia.md` | K | (a) |
-| 3 | Roluri și responsabilități | `src/03-roluri.md` | D | (b) |
-| 4 | Arhitectura sistemului: componente, comunicare, oferta, securitate, infrastructură | `src/04-arhitectura.md` | M | (d) |
-| 5 | Diagrama cazurilor de utilizare | `src/05-cazuri-de-utilizare.md` | A | (d) |
-| 6 | Diagrama de clase | `src/06-diagrama-de-clase.md` | M, cu input de la D și K | (d) |
-| 7 | Structura bazei de date | `src/07-baza-de-date.md` | K | (c) |
-| 8 | Concluzii și stadiu | `src/08-concluzii.md` | D | — |
+| 1 | Alegerea și descrierea modelului de dezvoltare software | `src/01-modelul-de-dezvoltare.md` | K | (a) |
+| 2 | Roluri și responsabilități în cadrul echipei | `src/02-roluri.md` | D | (b) |
+| 3 | Structura bazei de date (tabele, relații) | `src/03-baza-de-date.md` | K | (c) |
+| 4 | Modelarea arhitecturii sistemului: 4.1 diagrama de clase, 4.2 diagrama use case | `src/04-arhitectura.md` | M, cu A (use case), D și K (clase) | (d) |
 | — | Bibliografie | `src/90-bibliografie.md` | D | — |
 
 ## Cum lucrezi la capitolul tău
@@ -66,6 +62,7 @@ Instrucțiunile de revizuire pentru prima versiune (02.12) au rămas în [GHID-R
 - [x] 02.12.2026: versiunea 1 predată; observațiile coordonatorului primite.
 - [x] 07.12.2026: versiunea 2 scrisă după observații, cu arhitectura și diagramele refăcute.
 - [x] 07.12.2026: versiunea 3, scurtată la 11 pagini (maximum 12): capitolele curg unul după altul, fără liste de figuri, acronime, rezumat și abstract.
+- [x] 07.12.2026: versiunea 4, 9 pagini, cu exact cele patru părți cerute la curs; diagrama bazei de date pe o pagină orizontală.
 - [ ] Documentul se regenerează, iar cuprinsul și listele se actualizează (scriptul o face automat prin Word).
 - [ ] Verificări: diacritice, legende, numerotarea figurilor, bibliografie, antet și subsol; maximum 12 pagini.
 - [ ] Fontul **UT Sans** e instalat pe calculatorul care exportă PDF-ul (fonturile se descarcă de pe intranet.unitbv.ro).
