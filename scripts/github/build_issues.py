@@ -12,7 +12,8 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-REPO_BLOB = "https://github.com/seba-dvd/live-auction-app/blob/main/"
+# develop, not main: the team works from develop, and main only gets the guides at each release.
+REPO_BLOB = "https://github.com/seba-dvd/live-auction-app/blob/develop/"
 MILESTONES = {
     "S0": "S0 Setup",
     "S1": "S1 Design & fundații",
@@ -20,9 +21,10 @@ MILESTONES = {
     "S3": "S3 Timp real & integrare",
     "S4": "S4 Cloud & final",
 }
+# Backlog components: services, plus the bid and live modules of auction-service (ADR-005).
 AREA_BY_COMPONENT = {
-    "frontend": "area:frontend", "user-service": "area:user", "auction-service": "area:auction",
-    "bidding-service": "area:bidding", "notification-service": "area:notification", "api-gateway": "area:gateway",
+    "frontend": "area:frontend", "user-service": "area:user", "api-gateway": "area:gateway",
+    "auction-service": "area:auction", "auction-service/bid": "area:bid", "auction-service/live": "area:live",
 }
 RE_TASK = re.compile(r"^- \[ \] \*\*(?P<id>([DMKAR])-(S\d)-\d{2}) · (?P<title>.+?)\*\*\s*$")
 RE_STORY = re.compile(r"^### (?P<id>US-\d{2}) · (?P<title>.+?)\s*$")

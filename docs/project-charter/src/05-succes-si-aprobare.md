@@ -46,3 +46,4 @@ Tabelul: Istoricul versiunilor cartei
 | Versiune | Data | Modificare | Autor |
 |---|---|---|---|
 | 1.0 | 27.10.2026 | Versiunea inițială | D |
+| 1.1 | 07.12.2026 | Arhitectura simplificată (ADR-005): două microservicii în spatele gateway-ului; calendarul S3–S4 actualizat | D |

@@ -1,11 +1,16 @@
-# Contracte API — v1 — 27.10.2026
+# Contracte API — v2 — 07.12.2026
 
 Acest document este **sursa unică de adevăr** pentru endpoint-uri, payload-uri, header-e, coduri de eroare și evenimentele în timp real. Codul se adaptează după acest document, nu invers.
+
+**Ce s-a schimbat în v2** ([ADR-005](decisions/ADR-005-arhitectura-simplificata.md)):
+- arhitectura are acum **două microservicii**, user-service și auction-service, în spatele api-gateway; ofertele și notificările live fac parte din auction-service;
+- utilizatorul este identificat prin **`username`**, cheia primară a tabelului `users` din schema standard Spring Security (`users` + `authorities`);
+- singurul API intern rămas este cel al portofelului, din user-service.
 
 **Reguli de modificare:**
 - Orice schimbare de contract (câmp nou, câmp redenumit, cod de stare, cod de eroare, eveniment) se face **prin PR** care modifică acest fișier și codul în același timp.
 - PR-ul trebuie **aprobat de M** (Technical Lead).
-- Contractele v1 se „îngheață” la finalul S1 (22.11.2026). După aceea, schimbările incompatibile cer acordul tuturor celor afectați.
+- Contractele v2 se „îngheață” la 13.12.2026. După aceea, schimbările incompatibile cer acordul tuturor celor afectați.
 - Fiecare modificare se trece în [Istoricul versiunilor](#11-istoricul-versiunilor).
 
 ## Cuprins
@@ -16,7 +21,7 @@ Acest document este **sursa unică de adevăr** pentru endpoint-uri, payload-uri
 4. [Paginare](#4-paginare)
 5. [user-service: API public](#5-user-service-api-public)
 6. [auction-service: API public](#6-auction-service-api-public)
-7. [bidding-service: API public](#7-bidding-service-api-public)
+7. [auction-service: oferte](#7-auction-service-oferte)
 8. [API intern (/internal/**)](#8-api-intern-internal)
 9. [WebSocket / STOMP și evenimente](#9-websocket--stomp-și-evenimente)
 10. [Catalogul codurilor de eroare](#10-catalogul-codurilor-de-eroare)
@@ -27,27 +32,28 @@ Acest document este **sursa unică de adevăr** pentru endpoint-uri, payload-uri
 | Subiect | Regulă |
 |---|---|
 | URL public | `http://localhost:8080` (api-gateway). Front-end-ul folosește doar URL-uri relative (`/api/...`, `/ws`). |
-| URL intern | `http://<serviciu>:<port>` în rețeaua Docker `auction-net` (ex. `http://user-service:8081`); din IntelliJ: `http://localhost:808x` |
+| URL intern | doar auction-service → user-service: `http://user-service:8081` în rețeaua Docker `auction-net`; din IDE: `http://localhost:8081` |
 | Format | JSON, UTF-8. Câmpuri `camelCase`. Câmpurile fără valoare se trimit `null`, nu se omit. |
 | Timp | `Instant` în UTC, format ISO-8601: `"2026-11-20T18:30:00Z"` (fracțiunile de secundă sunt permise) |
 | Bani | monede virtuale, numere întregi (`long`), fără zecimale |
-| Identificatori | `long` (ex. `"id": 42`), `sub` din JWT este string (`"7"`) |
+| Utilizatori | identificați prin `username` (string); `sub` din JWT este username-ul |
+| Alți identificatori | `long` (ex. `"id": 42` pentru licitații, oferte, tranzacții) |
 | Validare | Bean Validation pe toate corpurile cererilor; eroare 400 cu `code: "VALIDATION_FAILED"` |
-| Username | `^[a-zA-Z0-9_.-]{3,30}$` |
+| Username | `^[a-zA-Z0-9_.-]{3,30}$`; nu se mai poate schimba după înregistrare |
 
 ## 2. Autentificare și header-e
 
-### 2.1 JWT
+### 2.1 Utilizatori, roluri și JWT
 
-- **Emitere:** user-service emite JWT la `POST /api/auth/login`, semnat cu **HS256**. Secretul este `JWT_SECRET`, de minimum 32 de octeți, partajat cu api-gateway și notification-service. Valabilitatea este de **60 de minute**.
+- **Tabele:** conturile stau în `users` (`username`, `password`, `enabled`, plus `email`, `display_name`, `created_at`), iar rolurile în `authorities` (`username`, `authority`), exact ca în schema JDBC standard din Spring Security. Roluri: `ROLE_USER` (toți utilizatorii) și `ROLE_ADMIN`.
+- **Login:** user-service autentifică cererea cu `DaoAuthenticationProvider` peste `JdbcUserDetailsManager` și `BCryptPasswordEncoder`, apoi emite un JWT semnat **HS256**. Secretul este `JWT_SECRET`, de minimum 32 de octeți, partajat cu api-gateway și auction-service. Valabilitatea este de **60 de minute**.
 - **Claims:**
 
 ```json
 {
   "iss": "live-auction-user-service",
-  "sub": "7",
-  "username": "ana.pop",
-  "roles": ["USER"],
+  "sub": "ana.pop",
+  "roles": ["ROLE_USER"],
   "iat": 1795183200,
   "exp": 1795186800
 }
@@ -58,11 +64,11 @@ Acest document este **sursa unică de adevăr** pentru endpoint-uri, payload-uri
 ### 2.2 Ce face api-gateway
 
 1. Validează JWT-ul (semnătură, `exp`) pentru tot traficul HTTP.
-2. **Șterge** header-ele trimise de client: `X-User-Id`, `X-User-Name`, `X-Internal-Key`.
-3. Dacă tokenul e valid, **adaugă** `X-User-Id: <sub>` și `X-User-Name: <username>`.
+2. **Șterge** header-ele trimise de client: `X-User-Name`, `X-Internal-Key`.
+3. Dacă tokenul e valid, **adaugă** `X-User-Name: <sub>`.
 4. Rutele publice merg mai departe și fără token. Rutele protejate fără token valid primesc **401** (ProblemDetail, `code: "UNAUTHORIZED"`).
 
-**Serviciile din spatele gateway-ului au încredere în `X-User-Id` / `X-User-Name` și nu parsează JWT-uri.** Excepția este notification-service, care validează JWT-ul din cadrul STOMP `CONNECT` (vezi §9).
+**Serviciile din spatele gateway-ului au încredere în `X-User-Name` și nu parsează JWT-uri.** Excepția este conexiunea WebSocket: auction-service validează JWT-ul din cadrul STOMP `CONNECT` (vezi §9).
 
 ### 2.3 Rute publice (fără JWT)
 
@@ -76,16 +82,15 @@ Acest document este **sursa unică de adevăr** pentru endpoint-uri, payload-uri
 
 Tot restul de sub `/api/**` cere un JWT valid. Gateway-ul nu are rută pentru `/internal/**`, așa că răspunde **404**.
 
-**Token expirat pe o rută publică:** cererea trece ca anonimă (fără `X-User-*`), ca navigarea să nu se blocheze. D documentează decizia finală în ADR-002.
+**Token expirat pe o rută publică:** cererea trece ca anonimă (fără `X-User-Name`), ca navigarea să nu se blocheze ([ADR-002](decisions/ADR-002-gateway-auth-internal-key.md)).
 
 ### 2.4 Header-e
 
 | Header | Cine îl pune | Cine îl citește | Rol |
 |---|---|---|---|
-| `Authorization: Bearer <jwt>` | front-end | api-gateway; notification-service (STOMP CONNECT) | autentificare |
-| `X-User-Id` | doar api-gateway | user, auction, bidding | identitatea apelantului (long) |
-| `X-User-Name` | doar api-gateway | bidding (bidderUsername) | username-ul apelantului |
-| `X-Internal-Key` | serviciul apelant | serviciul apelat | autorizează `/internal/**` (valoarea din `INTERNAL_API_KEY`) |
+| `Authorization: Bearer <jwt>` | front-end | api-gateway; auction-service (STOMP `CONNECT`) | autentificare |
+| `X-User-Name` | doar api-gateway | user-service, auction-service | identitatea apelantului (username) |
+| `X-Internal-Key` | auction-service | user-service | autorizează `/internal/**` (valoarea din `INTERNAL_API_KEY`) |
 
 ## 3. Erori (ProblemDetail)
 
@@ -137,7 +142,10 @@ Responsabil: **D**. Prin gateway, pe rutele `/api/auth/**`, `/api/users/**`, `/a
 
 ### 5.1 `POST /api/auth/register` (public)
 
-Creează contul și portofelul cu **1000 de monede** (tranzacție `SIGNUP_BONUS`).
+Creează, într-o singură tranzacție:
+- rândul din `users` (`enabled = 1`, parola ca hash BCrypt);
+- rândul `ROLE_USER` din `authorities`;
+- portofelul cu **1000 de monede** și tranzacția `SIGNUP_BONUS`.
 
 **Cerere**
 ```json
@@ -145,14 +153,14 @@ Creează contul și portofelul cu **1000 de monede** (tranzacție `SIGNUP_BONUS`
 ```
 
 **Validare:**
-- `username`: regex-ul de mai sus;
+- `username`: regex-ul din §1;
 - `email`: email valid, maximum 254 de caractere;
 - `password`: 8–72 de caractere (limita BCrypt);
 - `displayName`: 1–60 de caractere.
 
-**Răspuns 201** `UserDto`, cu header-ul `Location: /api/users/7`:
+**Răspuns 201** `UserDto`, cu header-ul `Location: /api/users/ana.pop`:
 ```json
-{ "id": 7, "username": "ana.pop", "email": "ana@example.com", "displayName": "Ana Pop", "role": "USER", "createdAt": "2026-11-12T09:15:02.123456Z" }
+{ "username": "ana.pop", "email": "ana@example.com", "displayName": "Ana Pop", "roles": ["ROLE_USER"], "createdAt": "2026-11-12T09:15:02.123456Z" }
 ```
 
 **Erori:** 400 `VALIDATION_FAILED` · 409 `USERNAME_TAKEN` · 409 `EMAIL_TAKEN`
@@ -161,20 +169,20 @@ Creează contul și portofelul cu **1000 de monede** (tranzacție `SIGNUP_BONUS`
 
 **Cerere**
 ```json
-{ "usernameOrEmail": "ana.pop", "password": "parola-sigura-123" }
+{ "username": "ana.pop", "password": "parola-sigura-123" }
 ```
 
 **Răspuns 200**
 ```json
 {
-  "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI3Ii...",
+  "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbmEucG9wIi...",
   "tokenType": "Bearer",
   "expiresIn": 3600,
-  "user": { "id": 7, "username": "ana.pop", "email": "ana@example.com", "displayName": "Ana Pop", "role": "USER", "createdAt": "2026-11-12T09:15:02.123456Z" }
+  "user": { "username": "ana.pop", "email": "ana@example.com", "displayName": "Ana Pop", "roles": ["ROLE_USER"], "createdAt": "2026-11-12T09:15:02.123456Z" }
 }
 ```
 
-**Erori:** 400 `VALIDATION_FAILED` · 401 `INVALID_CREDENTIALS` (același mesaj pentru utilizator inexistent și parolă greșită)
+**Erori:** 400 `VALIDATION_FAILED` · 401 `INVALID_CREDENTIALS` (același mesaj pentru utilizator inexistent, parolă greșită sau cont dezactivat)
 
 ### 5.3 `GET /api/users/me` (JWT)
 
@@ -188,11 +196,11 @@ Creează contul și portofelul cu **1000 de monede** (tranzacție `SIGNUP_BONUS`
 ```
 **Răspuns 200** `UserDto`. **Erori:** 400 `VALIDATION_FAILED` · 409 `EMAIL_TAKEN`
 
-### 5.5 `GET /api/users/{id}` (JWT)
+### 5.5 `GET /api/users/{username}` (JWT)
 
 Profil public. **Răspuns 200**
 ```json
-{ "id": 7, "username": "ana.pop", "displayName": "Ana Pop" }
+{ "username": "ana.pop", "displayName": "Ana Pop" }
 ```
 **Erori:** 404 `USER_NOT_FOUND`
 
@@ -254,7 +262,7 @@ Responsabil: **K**. Prin gateway, pe ruta `/api/auctions/**`.
 - `endTime` > `startTime`;
 - durata între 1 minut și 7 zile.
 
-**Răspuns 201** `AuctionDetails` (§6.5), cu header-ul `Location: /api/auctions/42`. Statusul devine `ACTIVE` dacă `startTime ≤ acum`, altfel `SCHEDULED`. Inițial `currentPrice = startingPrice` și `bidCount = 0`.
+**Răspuns 201** `AuctionDetails` (§6.5), cu header-ul `Location: /api/auctions/42`. Vânzătorul este `X-User-Name`. Statusul devine `ACTIVE` dacă `startTime ≤ acum`, altfel `SCHEDULED`. Inițial `currentPrice = startingPrice` și `bidCount = 0`.
 
 **Erori:** 400 `VALIDATION_FAILED` · 400 `INVALID_AUCTION_TIMES`
 
@@ -318,12 +326,12 @@ Răspunde cu octeții imaginii și `Content-Type` corect. **Erori:** 404 `PHOTO_
   "endTime": "2026-11-20T19:00:30Z",
   "description": "Funcțional, cu husa originală.",
   "photoUrls": ["/api/auctions/photos/5b0e3c1e-8c1f-4f7a-9a51-2f1f0c3d9e10.jpg"],
-  "sellerId": 3,
+  "sellerUsername": "ion.vanzatorul",
   "startingPrice": 100,
   "minIncrement": 10,
-  "highestBidderId": 7,
+  "highestBidderUsername": "ana.pop",
   "extensionCount": 1,
-  "winnerId": null,
+  "winnerUsername": null,
   "finalPrice": null,
   "serverTime": "2026-11-20T18:59:12.512Z"
 }
@@ -334,9 +342,9 @@ Răspunde cu octeții imaginii și `Content-Type` corect. **Erori:** 404 `PHOTO_
 
 Licitațiile create de apelant, ca vânzător. **Răspuns 200** `PagedModel<AuctionSummary>`.
 
-## 7. bidding-service: API public
+## 7. auction-service: oferte
 
-Responsabil: **M**. Prin gateway, pe ruta `/api/bids/**`.
+Responsabil: **M** (modulul `bid` din auction-service). Prin gateway, pe ruta `/api/bids/**`.
 
 ### 7.1 `POST /api/bids` (JWT)
 
@@ -347,7 +355,7 @@ Fluxul complet este descris în [architecture.md §6.1](architecture.md#61-plasa
 { "auctionId": 42, "amount": 180 }
 ```
 
-**Regula sumei minime:** dacă licitația nu are oferte, suma trebuie să fie cel puțin `startingPrice`. Altfel, cel puțin `highestAmount + minIncrement`.
+**Regula sumei minime:** dacă licitația nu are oferte, suma trebuie să fie cel puțin `startingPrice`. Altfel, cel puțin `currentPrice + minIncrement`.
 
 **Răspuns 201**
 ```json
@@ -364,7 +372,7 @@ Fluxul complet este descris în [architecture.md §6.1](architecture.md#61-plasa
 | 404 | `AUCTION_NOT_FOUND` | licitația nu există |
 | 409 | `AUCTION_NOT_ACTIVE` | licitația nu e `ACTIVE` sau timpul a expirat |
 | 409 | `INSUFFICIENT_FUNDS` | `available` (+ rezervarea curentă) < `amount` |
-| 503 | `SERVICE_UNAVAILABLE` | user-service sau auction-service nu răspunde (timeout) |
+| 503 | `SERVICE_UNAVAILABLE` | user-service nu răspunde (timeout) |
 
 ### 7.2 `GET /api/bids/auction/{auctionId}?page=0&size=20` (public)
 
@@ -372,7 +380,7 @@ Istoricul ofertelor, cele mai noi primele. **Răspuns 200** `PagedModel<BidHisto
 ```json
 {
   "content": [
-    { "bidId": 981, "amount": 180, "bidderId": 7, "bidderUsername": "ana.pop", "createdAt": "2026-11-20T18:59:41.200Z" }
+    { "bidId": 981, "amount": 180, "bidderUsername": "ana.pop", "createdAt": "2026-11-20T18:59:41.200Z" }
   ],
   "page": { "size": 20, "number": 0, "totalElements": 4, "totalPages": 1 }
 }
@@ -390,10 +398,10 @@ Ofertele apelantului, cele mai noi primele. **Răspuns 200** `PagedModel<MyBidIt
 
 ## 8. API intern (`/internal/**`)
 
-- **Cine apelează:** serviciile între ele, direct în rețeaua Docker, cu header-ul `X-Internal-Key: ${INTERNAL_API_KEY}`.
+- **Cine apelează:** doar auction-service, direct în rețeaua Docker, cu header-ul `X-Internal-Key: ${INTERNAL_API_KEY}`.
 - **Cheie lipsă sau greșită:** **401** `INTERNAL_KEY_INVALID`.
 - **Gateway:** nu rutează aceste căi.
-- **Timeouts pe client:** connect 2 s, read 5 s. După timeout, apelantul răspunde 503 `SERVICE_UNAVAILABLE` sau reîncearcă, după caz.
+- **Timeouts pe client:** connect 2 s, read 5 s. După timeout, auction-service răspunde 503 `SERVICE_UNAVAILABLE` (oferte) sau reîncearcă la următorul tick (decontări).
 
 ### 8.1 user-service (responsabil D)
 
@@ -403,15 +411,15 @@ Ofertele apelantului, cele mai noi primele. **Răspuns 200** `PagedModel<MyBidIt
 
 **Cerere**
 ```json
-{ "userId": 7, "auctionId": 42, "amount": 180 }
+{ "username": "ana.pop", "auctionId": 42, "amount": 180 }
 ```
 **Răspuns 200**
 ```json
-{ "userId": 7, "auctionId": 42, "amount": 180, "balance": 1000, "reserved": 180, "available": 820 }
+{ "username": "ana.pop", "auctionId": 42, "amount": 180, "balance": 1000, "reserved": 180, "available": 820 }
 ```
 **Erori:** 409 `INSUFFICIENT_FUNDS` · 404 `USER_NOT_FOUND`
 
-#### `DELETE /internal/wallet/reservations?userId=7&auctionId=42`
+#### `DELETE /internal/wallet/reservations?username=ana.pop&auctionId=42`
 
 Eliberează rezervarea (`reserved −= amount`, rândul se șterge). **204** și când nu există rezervare (idempotent).
 
@@ -421,17 +429,17 @@ Decontarea unei licitații încheiate, **idempotentă per `auctionId`** (tabelul
 
 **Cerere cu câștigător**
 ```json
-{ "auctionId": 42, "winnerId": 7, "sellerId": 3, "amount": 180 }
+{ "auctionId": 42, "winnerUsername": "ana.pop", "sellerUsername": "ion.vanzatorul", "amount": 180 }
 ```
 **Cerere fără oferte**
 ```json
-{ "auctionId": 43, "winnerId": null, "sellerId": 3, "amount": null }
+{ "auctionId": 43, "winnerUsername": null, "sellerUsername": "ion.vanzatorul", "amount": null }
 ```
 
 **Pași, într-o singură tranzacție:**
 1. Dacă există deja un rând în `wallet_settlements` pentru `auctionId`, răspunde 200 cu `alreadySettled: true` și nu modifică nimic.
-2. Blochează portofelele implicate cu `PESSIMISTIC_WRITE`, **în ordinea crescătoare a `userId`**, pentru a evita deadlock-urile.
-3. Câștigătorul: `balance −= amount`, `reserved −= amount`, șterge rezervarea lui, tranzacție `PAYMENT`.
+2. Blochează portofelele implicate cu `PESSIMISTIC_WRITE`, **în ordinea alfabetică a `username`**, pentru a evita deadlock-urile.
+3. Câștigătorul: `balance −= amount`; `reserved −=` suma rezervării lui pentru licitație (de regulă egală cu `amount`); șterge rezervarea; tranzacție `PAYMENT`.
 4. Vânzătorul: `balance += amount`, tranzacție `PAYOUT`.
 5. Eliberează **toate celelalte** rezervări ale licitației.
 6. Inserează rândul în `wallet_settlements`.
@@ -441,83 +449,22 @@ Decontarea unei licitații încheiate, **idempotentă per `auctionId`** (tabelul
 { "auctionId": 42, "alreadySettled": false }
 ```
 
-### 8.2 auction-service (responsabil K)
-
-#### `GET /internal/auctions/{id}`
-
-**Răspuns 200**
-```json
-{
-  "id": 42, "title": "Aparat foto vintage", "sellerId": 3, "status": "ACTIVE",
-  "startingPrice": 100, "minIncrement": 10, "currentPrice": 170, "highestBidderId": 5,
-  "startTime": "2026-11-20T18:00:00Z", "endTime": "2026-11-20T19:00:30Z"
-}
-```
-**Erori:** 404 `AUCTION_NOT_FOUND`
-
-#### `POST /internal/auctions/{id}/bid-placed`
-
-Apelat de bidding-service cât timp ține lock-ul pe starea licitației. Blochează rândul `auctions` (`PESSIMISTIC_WRITE`).
-
-**Cerere**
-```json
-{ "amount": 180, "bidderId": 7, "bidAt": "2026-11-20T19:00:12.000Z" }
-```
-
-**Comportament:**
-- 409 `AUCTION_NOT_ACTIVE` dacă `status ≠ ACTIVE` sau `bidAt ≥ endTime`.
-- Altfel: `currentPrice = amount`, `highestBidderId = bidderId`, `bidCount += 1`.
-- **Anti-sniping:** dacă `endTime − bidAt < 30 s`, atunci `endTime += 30 s` și `extensionCount += 1`.
-
-**Răspuns 200**
-```json
-{ "endTime": "2026-11-20T19:01:00Z", "extended": true }
-```
-
-### 8.3 bidding-service (responsabil M)
-
-#### `GET /internal/bids/auction/{auctionId}/highest`
-
-**Răspuns 200** `{ "bidderId": 7, "amount": 180 }`, sau **204** dacă nu există oferte. Se folosește la verificări și reconciliere.
-
-### 8.4 notification-service (responsabil R)
-
-#### `POST /internal/events`
-
-**Cerere** (anvelopa din §9.2, plus `targetUserId`):
-```json
-{
-  "type": "OUTBID",
-  "auctionId": 42,
-  "targetUserId": 5,
-  "serverTime": "2026-11-20T19:00:12.051Z",
-  "data": { "auctionId": 42, "title": "Aparat foto vintage", "yourAmount": 170, "newAmount": 180 }
-}
-```
-
-- **Răspuns:** **202** (livrarea e asincronă, „best effort”).
-- **Validare:**
-  - `type` trebuie să fie unul dintre tipurile din §9.3;
-  - `auctionId` este obligatoriu;
-  - `targetUserId` este obligatoriu pentru `OUTBID`, `AUCTION_WON` și `AUCTION_SOLD` și trebuie să fie `null` pentru celelalte.
-- **Erori:** 400 `VALIDATION_FAILED` · 401 `INTERNAL_KEY_INVALID`
-
 ## 9. WebSocket / STOMP și evenimente
+
+Responsabil: **R** (modulul `live` din auction-service).
 
 ### 9.1 Conexiune
 
 | Element | Valoare |
 |---|---|
-| Endpoint | `ws://localhost:8080/ws` (prin gateway); în browser: `ws(s)://<host-ul paginii>/ws` (relativ) |
+| Endpoint | `ws://localhost:8080/ws` (prin gateway, către auction-service); în browser: `ws(s)://<host-ul paginii>/ws` (relativ) |
 | Protocol | STOMP 1.2 peste WebSocket simplu (fără SockJS) |
-| Autentificare | opțională: header STOMP `Authorization: Bearer <jwt>` în cadrul `CONNECT`. notification-service validează tokenul; numele `Principal` = **userId** |
+| Autentificare | opțională: header STOMP `Authorization: Bearer <jwt>` în cadrul `CONNECT`. auction-service validează tokenul; numele `Principal` = **username** |
 | Topic public | `/topic/auctions/{auctionId}`, abonare permisă oricui |
-| Coadă privată | `/user/queue/notifications`, doar conexiuni autentificate; serverul trimite cu `convertAndSendToUser(userId, "/queue/notifications", event)` |
+| Coadă privată | `/user/queue/notifications`, doar conexiuni autentificate; serverul trimite cu `convertAndSendToUser(username, "/queue/notifications", event)` |
 | Heartbeat recomandat | 10000 ms / 10000 ms |
 
 ### 9.2 Anvelopa mesajului
-
-Aceeași anvelopă se folosește în corpul `POST /internal/events` (cu `targetUserId` în plus) și în mesajul WebSocket:
 
 ```json
 {
@@ -528,29 +475,30 @@ Aceeași anvelopă se folosește în corpul `POST /internal/events` (cu `targetU
 }
 ```
 
-- **Cine completează `serverTime`:** emitentul. notification-service îl **suprascrie** cu ceasul propriu în momentul difuzării, ca front-end-ul să-și calculeze offset-ul față de momentul livrării.
+- **Cum ajunge un eveniment la browser:** modulele `auction` și `bid` publică un eveniment Java (`ApplicationEventPublisher`) în tranzacția lor. Modulul `live` îl primește **după commit** (`@TransactionalEventListener(phase = AFTER_COMMIT)`) și îl trimite prin `SimpMessagingTemplate`. Nu există apel HTTP între module.
+- **`serverTime`:** îl completează modulul `live` în momentul trimiterii, ca front-end-ul să-și calculeze offset-ul față de momentul livrării.
 - **Cronometrele din front-end** folosesc `endTime` + offset-ul calculat din `serverTime`, niciodată ceasul brut al clientului.
 
 ### 9.3 Tipuri de evenimente
 
-| `type` | Trimis de | Destinație | `data` |
+| `type` | Publicat de modulul | Destinație | `data` |
 |---|---|---|---|
-| `AUCTION_STARTED` | auction-service | `/topic/auctions/{id}` | `startTime, endTime` |
-| `BID_PLACED` | bidding-service | `/topic/auctions/{id}` | `bidId, amount, bidderId, bidderUsername, bidCount, endTime, extended` |
-| `OUTBID` | bidding-service | coada privată a liderului anterior | `auctionId, title, yourAmount, newAmount` |
-| `AUCTION_ENDED` | auction-service | `/topic/auctions/{id}` | `winnerId, finalPrice` (ambele `null` dacă nu au existat oferte) |
-| `AUCTION_WON` | auction-service | coada privată a câștigătorului | `auctionId, title, finalPrice` |
-| `AUCTION_SOLD` | auction-service | coada privată a vânzătorului | `auctionId, title, finalPrice, winnerId` |
+| `AUCTION_STARTED` | `auction` | `/topic/auctions/{id}` | `startTime, endTime` |
+| `BID_PLACED` | `bid` | `/topic/auctions/{id}` | `bidId, amount, bidderUsername, bidCount, endTime, extended` |
+| `OUTBID` | `bid` | coada privată a liderului anterior | `auctionId, title, yourAmount, newAmount` |
+| `AUCTION_ENDED` | `auction` | `/topic/auctions/{id}` | `winnerUsername, finalPrice` (ambele `null` dacă nu au existat oferte) |
+| `AUCTION_WON` | `auction` | coada privată a câștigătorului | `auctionId, title, finalPrice` |
+| `AUCTION_SOLD` | `auction` | coada privată a vânzătorului | `auctionId, title, finalPrice, winnerUsername` |
 
 **Exemple de `data`:**
 
 ```json
 { "type": "BID_PLACED", "auctionId": 42, "serverTime": "2026-11-20T19:00:12.060Z",
-  "data": { "bidId": 981, "amount": 180, "bidderId": 7, "bidderUsername": "ana.pop", "bidCount": 4, "endTime": "2026-11-20T19:01:00Z", "extended": true } }
+  "data": { "bidId": 981, "amount": 180, "bidderUsername": "ana.pop", "bidCount": 4, "endTime": "2026-11-20T19:01:00Z", "extended": true } }
 ```
 ```json
 { "type": "AUCTION_ENDED", "auctionId": 42, "serverTime": "2026-11-20T19:01:00.912Z",
-  "data": { "winnerId": 7, "finalPrice": 180 } }
+  "data": { "winnerUsername": "ana.pop", "finalPrice": 180 } }
 ```
 
 ## 10. Catalogul codurilor de eroare
@@ -560,16 +508,16 @@ Aceeași anvelopă se folosește în corpul `POST /internal/events` (cu `targetU
 | `VALIDATION_FAILED` | 400 | toate | corp sau parametri invalizi (`errors[]`) |
 | `UNAUTHORIZED` | 401 | gateway | lipsește JWT-ul sau e invalid/expirat pe o rută protejată |
 | `FORBIDDEN` | 403 | gateway | autentificat, dar fără drept |
-| `INTERNAL_KEY_INVALID` | 401 | toate (intern) | `X-Internal-Key` lipsă sau greșit |
+| `INTERNAL_KEY_INVALID` | 401 | user (intern) | `X-Internal-Key` lipsă sau greșit |
 | `NOT_FOUND` | 404 | toate | rută inexistentă |
-| `SERVICE_UNAVAILABLE` | 503 | bidding, auction | un serviciu dependent nu răspunde |
+| `SERVICE_UNAVAILABLE` | 503 | auction | user-service nu răspunde |
 | `INTERNAL_ERROR` | 500 | toate | eroare neprevăzută (detaliile doar în log) |
 | `USERNAME_TAKEN` | 409 | user | username deja folosit |
 | `EMAIL_TAKEN` | 409 | user | email deja folosit |
 | `INVALID_CREDENTIALS` | 401 | user | login eșuat |
 | `USER_NOT_FOUND` | 404 | user | utilizator inexistent |
-| `INSUFFICIENT_FUNDS` | 409 | user, bidding | fonduri disponibile insuficiente |
-| `AUCTION_NOT_FOUND` | 404 | auction, bidding | licitație inexistentă |
+| `INSUFFICIENT_FUNDS` | 409 | user, auction | fonduri disponibile insuficiente |
+| `AUCTION_NOT_FOUND` | 404 | auction | licitație inexistentă |
 | `INVALID_AUCTION_TIMES` | 400 | auction | start/sfârșit invalide sau durată în afara intervalului 1 min–7 zile |
 | `NOT_AUCTION_OWNER` | 403 | auction | doar vânzătorul poate modifica licitația |
 | `TOO_MANY_PHOTOS` | 400 | auction | s-ar depăși 5 fotografii |
@@ -577,12 +525,13 @@ Aceeași anvelopă se folosește în corpul `POST /internal/events` (cu `targetU
 | `PHOTO_TOO_LARGE` | 413 | auction | fișier > 5 MB |
 | `PHOTO_NOT_FOUND` | 404 | auction | fotografie inexistentă |
 | `AUCTION_ENDED` | 409 | auction | licitația s-a încheiat |
-| `AUCTION_NOT_ACTIVE` | 409 | auction, bidding | licitația nu e activă sau timpul a expirat |
-| `BID_TOO_LOW` | 400 | bidding | suma e sub minimul permis |
-| `OWN_AUCTION` | 403 | bidding | nu poți licita la propria licitație |
+| `AUCTION_NOT_ACTIVE` | 409 | auction | licitația nu e activă sau timpul a expirat |
+| `BID_TOO_LOW` | 400 | auction | suma e sub minimul permis |
+| `OWN_AUCTION` | 403 | auction | nu poți licita la propria licitație |
 
 ## 11. Istoricul versiunilor
 
 | Versiune | Data | Modificare | Aprobat |
 |---|---|---|---|
-| v1 | 27.10.2026 | Versiunea inițială (bootstrap) | M (de confirmat la S0) |
+| v1 | 27.10.2026 | Versiunea inițială (bootstrap): 5 microservicii | M |
+| v2 | 07.12.2026 | Arhitectura simplificată ([ADR-005](decisions/ADR-005-arhitectura-simplificata.md)): user-service + auction-service; `username` ca identitate (`users` + `authorities`), doar `X-User-Name`; API-ul intern se reduce la portofel; WebSocket servit de auction-service; login cu `username` | D (PM); M de confirmat |

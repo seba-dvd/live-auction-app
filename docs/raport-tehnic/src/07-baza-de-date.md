@@ -1,49 +1,58 @@
-Markdown
-<!-- Responsabil: K. Cerința (c) a disciplinei: structura bazei de date și relațiile dintre tabele. Sursă: docs/database/README.md. -->
+<!-- Responsabil: K. Cerința (c): structura bazei de date și relațiile dintre tabele. Sursă: docs/database/README.md. Versiunea 2 (07.12.2026). -->
 
 # Structura bazei de date
 
-## Principii de proiectare
+## Principii
 
-**Database-per-service.** Fiecare microserviciu care persistă date are propria schemă MySQL și propriul utilizator, cu drepturi doar pe acea schemă:
-- `user_db` aparține user-service;
-- `auction_db` aparține auction-service;
-- `bidding_db` aparține bidding-service.
+- **O schemă per serviciu** [4]: `user_db` aparține user-service, iar `auction_db` aparține auction-service. Fiecare serviciu are un utilizator MySQL cu drepturi doar pe schema lui, iar ambele scheme stau pe o singură instanță MySQL 8.4.
+- **Relațiile din interiorul unei scheme** au chei străine reale. **Între scheme nu există chei străine:** coloanele `*_username` din `auction_db` și coloanele `auction_id` din `user_db` sunt referințe logice, a căror consistență o asigură fluxurile din capitolul 4.
+- **Convenții:** motorul InnoDB, setul de caractere `utf8mb4`, momentele de timp ca `DATETIME(6)` în UTC, sumele de bani ca `BIGINT` (monede întregi), enumerările ca `VARCHAR` cu constrângeri `CHECK`.
+- **Migrații:** schemele sunt create de Flyway [11] din fișierul `V1__init.sql` al fiecărui serviciu, iar Hibernate doar validează că entitățile corespund tabelelor.
 
-Un serviciu nu poate citi tabelele altuia; datele altor servicii se obțin prin API. Cele trei scheme stau pe **o singură instanță MySQL 8.4**, ca să economisim memorie pe laptopuri și pe mașina virtuală din cloud. Se poate trece oricând la instanțe separate, schimbând doar adresa de conectare.
+Diagramele sunt desenate ca în MySQL Workbench: fiecare tabel are toate coloanele cu tipul SQL, cheia primară și cheile străine sunt marcate, iar relațiile folosesc notația crow's foot (1:1, 1:n). Liniile continue sunt chei străine, iar liniile punctate sunt referințe logice între scheme.
 
-**Convenții:**
-- motorul InnoDB, setul de caractere `utf8mb4`;
-- chei primare `BIGINT AUTO_INCREMENT`;
-- momentele de timp ca `DATETIME(6)` în UTC;
-- sumele de bani ca `BIGINT`, fără zecimale;
-- enumerările ca `VARCHAR`, cu constrângeri `CHECK`;
-- constrângeri cu nume explicite (`pk_`, `fk_`, `uq_`, `ck_`, `ix_`).
-
-**Fără chei străine între scheme.** Identificatorii din alte servicii sunt **referințe logice**, adică simple coloane `BIGINT`. De exemplu, `auction_id` din `wallet_reservations` sau `bidder_id` din `bids`. Consistența lor este asigurată de fluxurile de business (capitolul 4).
-
-În diagramele de mai jos, liniile continue sunt chei străine reale, iar liniile punctate sunt referințe logice între scheme. Notația este crow's foot, ca în MySQL Workbench.
-
-![Structura bazei de date: vedere de ansamblu](../../diagrams/png/er-diagram.png){landscape}
+![Structura bazei de date: toate tabelele și relațiile](../../diagrams/png/er-diagram.png)
 
 ## Schema user_db
+
+Conturile folosesc **tabelele Spring Security** [8] prezentate la curs [1]: `users(username, password, enabled)` și `authorities(username, authority)`, legate prin `username`. Pe lângă coloanele standard, `users` are trei coloane de profil: `email`, `display_name` și `created_at`. Astfel, autentificarea funcționează direct cu `JdbcUserDetailsManager`, fără cod SQL propriu.
+
+```sql
+CREATE TABLE users (
+    username     VARCHAR(50)  NOT NULL,
+    password     VARCHAR(500) NOT NULL, -- hash BCrypt
+    enabled      TINYINT(1)   NOT NULL DEFAULT 1,
+    email        VARCHAR(254) NOT NULL,
+    display_name VARCHAR(60)  NOT NULL,
+    created_at   DATETIME(6)  NOT NULL,
+    CONSTRAINT pk_users PRIMARY KEY (username),
+    CONSTRAINT uq_users_email UNIQUE (email)
+);
+
+CREATE TABLE authorities (
+    username  VARCHAR(50) NOT NULL,
+    authority VARCHAR(50) NOT NULL,
+    CONSTRAINT uq_authorities_username_authority UNIQUE (username, authority),
+    CONSTRAINT fk_authorities_users FOREIGN KEY (username) REFERENCES users (username)
+);
+```
+
+Codul: Tabelele Spring Security din migrația V1__init.sql a user-service (fragment)
 
 ![Schema user_db](../../diagrams/png/er-user-db.png)
 
 Tabelul: Tabelele schemei user_db
 
-| Tabel | Rol | Chei și constrângeri importante |
+| Tabel | Rol | Chei și constrângeri |
 |---|---|---|
-| `users` | conturile utilizatorilor | PK `id`; UQ `username`, UQ `email`; `role` ∈ {USER, ADMIN} |
-| `wallets` | portofelul (sold și sumă rezervată) | FK `user_id` → `users` (UQ, relație 1:1); CHECK `0 ≤ reserved ≤ balance`; `version` pentru optimistic locking |
-| `wallet_reservations` | suma rezervată de un utilizator pentru o licitație | FK `wallet_id` → `wallets`; UQ (`wallet_id`, `auction_id`); `amount > 0` |
-| `wallet_transactions` | istoricul mișcărilor de bani | FK `wallet_id` → `wallets`; `type` ∈ {SIGNUP_BONUS, TOP_UP, PAYMENT, PAYOUT}; index (`wallet_id`, `created_at`) |
-| `wallet_settlements` | decontările deja efectuate | PK `auction_id` (idempotența decontării); FK `winner_id`, `seller_id` → `users` |
+| `users` | conturile: schema Spring Security și profilul | PK `username`; UQ `email` |
+| `authorities` | rolurile fiecărui cont (`ROLE_USER`, `ROLE_ADMIN`) | FK `username` → `users`; UQ (`username`, `authority`) |
+| `wallets` | portofelul: sold și sumă rezervată | FK `username` → `users`, UQ (relație 1:1); CHECK `0 ≤ reserved ≤ balance` |
+| `wallet_reservations` | suma rezervată de un utilizator pentru o licitație | FK `wallet_id` → `wallets`; UQ (`wallet_id`, `auction_id`) |
+| `wallet_transactions` | istoricul mișcărilor de bani | FK `wallet_id` → `wallets`; `type` ∈ {SIGNUP_BONUS, TOP_UP, PAYMENT, PAYOUT} |
+| `wallet_settlements` | decontările efectuate | PK `auction_id` (decontare idempotentă); FK `winner_username`, `seller_username` → `users` |
 
-**Relații:**
-- `users` 1 — 1 `wallets`;
-- `wallets` 1 — 0..* `wallet_reservations` și 1 — 0..* `wallet_transactions`;
-- `users` 1 — 0..* `wallet_settlements`, ca vânzător și, opțional, ca și câștigător.
+**Relații:** `users` 1 — 1..n `authorities`; `users` 1 — 1 `wallets`; `wallets` 1 — 0..n `wallet_reservations` și 1 — 0..n `wallet_transactions`; `users` 1 — 0..n `wallet_settlements`, ca vânzător sau ca și câștigător.
 
 ## Schema auction_db
 
@@ -51,66 +60,21 @@ Tabelul: Tabelele schemei user_db
 
 Tabelul: Tabelele schemei auction_db
 
-| Tabel | Rol | Chei și constrângeri importante |
+| Tabel | Rol | Chei și constrângeri |
 |---|---|---|
-| `items` | obiectul licitat | PK `id`; `seller_id` (referință logică), index |
-| `item_photos` | fotografiile obiectului | FK `item_id` → `items` (ON DELETE CASCADE); UQ `filename`; UQ (`item_id`, `position`); `position` între 0 și 4 |
-| `auctions` | starea licitației | FK `item_id` → `items` (UQ, relație 1:1); `status` ∈ {SCHEDULED, ACTIVE, ENDED}; `settlement_status` ∈ {NONE, PENDING, DONE}; CHECK-uri pe prețuri și intervale; indexuri (`status`, `start_time`) și (`status`, `end_time`) |
+| `auctions` | licitația și starea ei curentă: preț, lider, sfârșit, stare, decontare | PK `id`; `status` ∈ {SCHEDULED, ACTIVE, ENDED}; CHECK pe prețuri și intervale; indexuri (`status`, `start_time`) și (`status`, `end_time`) pentru job |
+| `auction_photos` | fotografiile unei licitații | FK `auction_id` → `auctions` (ON DELETE CASCADE); UQ (`auction_id`, `position`), cu `position` între 0 și 4 |
+| `bids` | istoricul ofertelor | FK `auction_id` → `auctions`; UQ (`auction_id`, `amount`) |
 
-**Relații:** `items` 1 — 0..5 `item_photos` și `items` 1 — 1 `auctions`.
+**Relații:** `auctions` 1 — 0..5 `auction_photos` și `auctions` 1 — 0..n `bids`.
 
-**Indexuri pentru job:** cele pe `status` cu `start_time` și `end_time` permit jobului care rulează la fiecare secundă să găsească rapid licitațiile care trebuie pornite sau închise.
-
-## Schema bidding_db
-
-![Schema bidding_db](../../diagrams/png/er-bidding-db.png)
-
-Tabelul: Tabelele schemei bidding_db
-
-| Tabel | Rol | Chei și constrângeri importante |
-|---|---|---|
-| `bids` | istoricul ofertelor | PK `id`; UQ (`auction_id`, `amount`); indexuri (`auction_id`, `created_at`) și (`bidder_id`, `created_at`) |
-| `auction_bid_state` | starea curentă a licitării, blocată la fiecare ofertă | PK `auction_id`; CHECK: liderul și suma sunt nule dacă și numai dacă nu există oferte |
-
-**De ce un tabel separat de stare:**
-- lock-ul se ia pe un singur rând per licitație, deci ofertele la licitații diferite nu se blochează reciproc;
-- suma minimă se calculează fără parcurgerea istoricului.
-
-**Plasa de siguranță:** constrângerea unică (`auction_id`, `amount`) face ca o eventuală eroare de concurență, adică două oferte egale acceptate, să eșueze la inserare în loc să corupă datele.
-
-## Constrângeri de integritate pentru operațiile critice
+## Integritatea operațiilor critice
 
 Tabelul: Cum protejează schema operațiile critice
 
 | Operație | Protecție |
 |---|---|
-| Oferte simultane la aceeași licitație | `SELECT … FOR UPDATE` pe `auction_bid_state` + UQ (`auction_id`, `amount`) |
-| Cheltuirea acelorași fonduri de două ori | rezervări per licitație + CHECK `reserved ≤ balance` + lock pe portofel |
+| Oferte simultane la aceeași licitație | `SELECT … FOR UPDATE` pe rândul din `auctions` și UQ (`auction_id`, `amount`) în `bids` |
+| Cheltuirea acelorași fonduri de două ori | o singură rezervare per licitație și CHECK `reserved ≤ balance` |
 | Decontare repetată la reîncercare | cheia primară `wallet_settlements.auction_id` |
-| Deadlock la decontare | portofelele se blochează în ordinea crescătoare a identificatorului utilizatorului |
-| Ofertă după închidere | `bid-placed` blochează rândul licitației și respinge ofertele cu `bidAt ≥ end_time` |
-
-## Migrații
-
-**Flyway** [6] creează și versionează schemele:
-- fiecare serviciu are fișierele SQL în `src/main/resources/db/migration`;
-- Flyway le aplică la pornire;
-- Hibernate doar **validează** schema (`ddl-auto: validate`), deci nu o modifică niciodată.
-
-**Reguli de versionare:**
-- prima versiune (`V1__init.sql`) a fost înghețată la 30.11.2026;
-- orice schimbare ulterioară se face printr-o migrație nouă (`V2__…`), ca bazele de date ale colegilor să nu devină incompatibile.
-
-Exemplul de mai jos este migrația care creează tabelul de stare al licitării.
-
-```sql
-CREATE TABLE auction_bid_state (
-    auction_id        BIGINT      NOT NULL,
-    highest_amount    BIGINT      NULL,
-    highest_bidder_id BIGINT      NULL,
-    bid_count         INT         NOT NULL DEFAULT 0,
-    updated_at        DATETIME(6) NOT NULL,
-    CONSTRAINT pk_auction_bid_state PRIMARY KEY (auction_id),
-    CONSTRAINT ck_auction_bid_state_leader CHECK ((bid_count = 0 AND highest_amount IS NULL AND highest_bidder_id IS NULL)
-        OR (bid_count > 0 AND highest_amount IS NOT NULL AND highest_bidder_id IS NOT NULL))
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+| Blocaj reciproc (deadlock) la decontare | portofelele se blochează mereu în ordinea alfabetică a username-ului |

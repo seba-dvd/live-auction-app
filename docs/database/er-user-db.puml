@@ -1,67 +1,82 @@
 @startuml er-user-db
 !pragma layout smetana
 !include ../uml/_style.puml
-hide circle
-hide empty members
-title Schema user_db — diagrama entitate-relație\n<size:11>responsabil: K (cu D). * = NOT NULL</size>
+!include ../uml/_er-style.puml
+title Schema user_db (user-service): tabele, coloane și relații
 
 entity "users" as users {
-  * id : BIGINT <<PK>>
+  $pk("username", "VARCHAR(50)")
+  $col("password", "VARCHAR(500)")
+  $col("enabled", "TINYINT(1)")
+  $col("email", "VARCHAR(254)")
+  $col("display_name", "VARCHAR(60)")
+  $col("created_at", "DATETIME(6)")
   --
-  * username : VARCHAR(30) <<UQ>>
-  * email : VARCHAR(254) <<UQ>>
-  * password_hash : VARCHAR(100)
-  * display_name : VARCHAR(60)
-  * role : VARCHAR(20)
-  * created_at : DATETIME(6)
+  $idx("UNIQUE uq_users_email (email)")
+}
+
+entity "authorities" as authorities {
+  $fk("username", "VARCHAR(50)")
+  $col("authority", "VARCHAR(50)")
+  --
+  $idx("UNIQUE (username, authority)")
+  $idx("CHECK authority IN (ROLE_USER, ROLE_ADMIN)")
 }
 
 entity "wallets" as wallets {
-  * id : BIGINT <<PK>>
+  $pk("id", "BIGINT")
+  $fk("username", "VARCHAR(50)")
+  $col("balance", "BIGINT")
+  $col("reserved", "BIGINT")
+  $col("version", "BIGINT")
+  $col("updated_at", "DATETIME(6)")
   --
-  * user_id : BIGINT <<FK, UQ>>
-  * balance : BIGINT
-  * reserved : BIGINT
-  * version : BIGINT
-  * updated_at : DATETIME(6)
-  ..
-  CHECK 0 ≤ reserved ≤ balance
+  $idx("UNIQUE uq_wallets_username (username)")
+  $idx("CHECK 0 ≤ reserved ≤ balance")
 }
 
 entity "wallet_reservations" as reservations {
-  * id : BIGINT <<PK>>
+  $pk("id", "BIGINT")
+  $fk("wallet_id", "BIGINT")
+  $ref("auction_id", "BIGINT")
+  $col("amount", "BIGINT")
+  $col("created_at", "DATETIME(6)")
+  $col("updated_at", "DATETIME(6)")
   --
-  * wallet_id : BIGINT <<FK>>
-  * auction_id : BIGINT <<ref. logică>>
-  * amount : BIGINT
-  * created_at : DATETIME(6)
-  * updated_at : DATETIME(6)
-  ..
-  UQ (wallet_id, auction_id)
+  $idx("UNIQUE (wallet_id, auction_id)")
+  $idx("INDEX (auction_id)")
+  $idx("CHECK amount > 0")
 }
 
 entity "wallet_transactions" as transactions {
-  * id : BIGINT <<PK>>
+  $pk("id", "BIGINT")
+  $fk("wallet_id", "BIGINT")
+  $col("type", "VARCHAR(20)")
+  $col("amount", "BIGINT")
+  $refnul("auction_id", "BIGINT")
+  $col("created_at", "DATETIME(6)")
   --
-  * wallet_id : BIGINT <<FK>>
-  * type : VARCHAR(20)
-  * amount : BIGINT
-  auction_id : BIGINT <<ref. logică>>
-  * created_at : DATETIME(6)
+  $idx("INDEX (wallet_id, created_at)")
+  $idx("CHECK type IN (SIGNUP_BONUS, TOP_UP, PAYMENT, PAYOUT)")
+  $idx("CHECK amount > 0")
 }
 
 entity "wallet_settlements" as settlements {
-  * auction_id : BIGINT <<PK, ref. logică>>
+  $pk("auction_id", "BIGINT")
+  $fknul("winner_username", "VARCHAR(50)")
+  $fk("seller_username", "VARCHAR(50)")
+  $nul("amount", "BIGINT")
+  $col("created_at", "DATETIME(6)")
   --
-  winner_id : BIGINT <<FK>>
-  * seller_id : BIGINT <<FK>>
-  amount : BIGINT
-  * created_at : DATETIME(6)
+  $idx("auction_id: referință logică spre auction_db.auctions")
 }
 
-users ||--|| wallets : user_id
-wallets ||--o{ reservations : wallet_id
-wallets ||--o{ transactions : wallet_id
-users |o--o{ settlements : winner_id
-users ||--o{ settlements : seller_id
+users ||--|{ authorities
+users ||--|| wallets
+wallets ||--o{ reservations
+wallets ||--o{ transactions
+users ||--o{ settlements : seller_username
+users |o--o{ settlements : winner_username
+
+$legend()
 @enduml

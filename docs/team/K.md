@@ -1,15 +1,24 @@
-# Ghidul lui K — Scrum Master · auction-service + baza de date
+# Ghidul lui K — Scrum Master · modulul `auction` din auction-service + baza de date
 
 ## 1. Pe scurt
 
-- **Deții:** `auction-service` (licitații, fotografii, ciclul de viață, anti-sniping) și designul bazei de date (`docs/database/`).
-- **Ramura ta:** `k/auction`. PR-urile tale le revizuiește **M**; tu revizuiești PR-urile lui **A**.
+- **Deții:**
+  - modulul `auction` din `auction-service`: licitații, fotografii, ciclul de viață;
+  - fișierele comune ale serviciului: `config/`, `exception/`, `pom.xml`, `application*.yml`, migrațiile;
+  - `WalletClient` (modulul `client`), împreună cu M;
+  - designul bazei de date (`docs/database/`).
+- **Ramura ta:** `k/auction`. PR-urile tale le revizuiește **M**; tu revizuiești PR-urile lui **A** și pe cele ale lui M și R care ating fișierele comune din auction-service.
 - **Rolul de curs:** Scrum Master. Conduci ceremoniile, ții board-ul la zi și elimini blocajele.
-- **Primele 3 acțiuni săptămâna asta:**
-  1. creează board-ul GitHub Project și calendarul întâlnirilor;
-  2. anunță regula stand-up-ului asincron în chat;
-  3. conduci primul sprint planning (S1, 09.11).
-- **Ai un `Clock` injectat în auction-service.** Folosește-l peste tot în loc de `Instant.now()`, ca să poți testa ciclul de viață cu timp fix.
+- **Ce s-a schimbat pe 07.12** ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)):
+  - auction-service găzduiește acum și modulele `bid` (M) și `live` (R); tu ești gazda serviciului;
+  - tabelul `items` a dispărut: titlul și descrierea stau în `auctions`, iar fotografiile în `auction_photos`;
+  - nu mai există `/internal/auctions/...` și nici `/internal/events`: M blochează direct rândul din `auctions` prin repository-ul tău, iar evenimentele tale ajung la `live` ca evenimente Spring;
+  - vânzătorul, liderul și câștigătorul sunt `username`-uri (`sellerUsername`, `highestBidderUsername`, `winnerUsername`).
+- **Primele 3 acțiuni din S3:**
+  1. sprint planning pe 07.12, cu issues-urile noi (K-S3-07);
+  2. entitățile `Auction`, `AuctionPhoto` și `AuctionRepository.findByIdForUpdate`, de care depinde M (K-S3-01);
+  3. handler-ul comun de erori (K-S3-02), folosit de toate modulele.
+- **Ai un `Clock` injectat în auction-service** (`ClockConfig`). Folosește-l peste tot în loc de `Instant.now()`, ca să poți testa ciclul de viață cu timp fix.
 
 ## 2. Rolul tău
 
@@ -20,17 +29,17 @@
 | Sprint review (25 min, demo) + retrospectivă (20 min, o acțiune concretă de îmbunătățire) | ultima zi a sprintului |
 | Ții board-ul la zi (coloanele Todo / In progress / In review / Done) | de 2–3 ori pe săptămână |
 | Escaladezi blocajele nerezolvate în 48 h către D (check-in săptămânal de 15 min) | săptămânal |
-| Verifici că fiecare `V1__init.sql` respectă designul și convențiile bazei de date | S1, apoi la fiecare migrație nouă |
-| Scrii secțiunea despre metodologie din Raport | S1–S2 |
+| Ești gazda auction-service: revizuiești PR-urile lui M și R care ating fișierele comune | la cerere, în 24 h |
+| Verifici că fiecare migrație nouă respectă designul și convențiile bazei de date | la fiecare migrație |
 
 ## 3. Ce deții
 
 | Al tău | Doar prin PR, cu proprietarul ca reviewer |
 |---|---|
-| `auction-service/**` | `user-service/**/db/migration` (D), `bidding-service/**/db/migration` (M): le revizuiești, nu le scrii |
-| `docs/database/**` (README + diagramele ER) | `docs/api-contracts.md` (M), `docker-compose*.yml` (R) |
+| `auction-service/**/auction/**`, `config/`, `exception/`, `AuctionServiceApplication`, `pom.xml`, `application*.yml`, `db/migration/` | `bid/` (M), `live/` (R), `client/` (împreună cu M) |
+| `docs/database/**` (README + diagramele ER) | `user-service/**/db/migration` (D): le revizuiești, nu le scrii; `docs/api-contracts.md` (M), `docker-compose*.yml` (R) |
 
-**Nu atinge** codul din celelalte servicii și din `frontend/`.
+**Nu atinge** `user-service/`, `api-gateway/` și `frontend/`.
 
 ## 4. Setup (o singură dată)
 
@@ -41,198 +50,129 @@
    - IntelliJ IDEA (licența de student);
    - Postman;
    - MySQL Workbench (<https://dev.mysql.com/downloads/workbench/>), pentru diagramele EER.
-2. **Acceptă invitația** la repository.
-3. **Clonează și configurează:**
+2. **Clonează și configurează:**
    ```bash
    git clone https://github.com/seba-dvd/live-auction-app.git
    cd live-auction-app
    git checkout k/auction
+   git merge origin/develop            # aduce arhitectura simplificată
    cp .env.example .env
+   docker compose down -v              # o singură dată după 07.12: schemele s-au rescris
    docker compose up -d --build
    ```
-4. **Conectează MySQL Workbench:** `localhost:3306`, utilizator `auction_service`, parolă `auction-service-dev-pw` (sau `root` / `root-dev-password` pentru toate schemele).
-5. **Deschide `auction-service/pom.xml` în IntelliJ** (SDK 21).
+3. **Conectează MySQL Workbench:** `localhost:3306`, utilizator `auction_service`, parolă `auction-service-dev-pw` (sau `root` / `root-dev-password` pentru ambele scheme).
+4. **Deschide `auction-service/pom.xml` în IntelliJ** (SDK 21).
 
 ## 5. Cum rulezi și testezi partea ta
 
-**Serviciul tău în IntelliJ, restul în Docker:**
+**auction-service în IntelliJ, restul în Docker:**
 ```bash
 docker compose stop auction-service
-# în .env decomentează:  DOCKER_AUCTION_SERVICE_URL=http://host.docker.internal:8082
+# în .env decomentează DOCKER_AUCTION_SERVICE_URL=... și DOCKER_AUCTION_SERVICE_WS_URL=...
 docker compose up -d
 ```
 Rulează `AuctionServiceApplication` din IntelliJ. Fotografiile se salvează local în `auction-service/uploads/`, care e ignorat de git.
 
-**Fără user-service sau notification-service:** rulează cu profilul `stub`. Clienții `WalletClient` și `NotificationClient` folosesc atunci implementările din memorie.
+**Fără user-service:** rulează cu profilul `stub`. `WalletClient` folosește atunci implementarea din memorie.
 
-**Testare directă:**
+**Testare directă**, cu header-ul pe care îl pune gateway-ul:
 ```bash
-curl -s -X POST http://localhost:8082/api/auctions -H "X-User-Id: 3" -H "Content-Type: application/json" \
-     -d '{"title":"Aparat foto","description":"Funcțional","startingPrice":100,"minIncrement":10,"startTime":"2026-11-20T18:00:00Z","endTime":"2026-11-20T19:00:00Z"}'
+curl -s -X POST http://localhost:8082/api/auctions -H "X-User-Name: ion.vanzatorul" -H "Content-Type: application/json" \
+     -d '{"title":"Aparat foto","description":"Funcțional","startingPrice":100,"minIncrement":10,"startTime":"2026-12-10T18:00:00Z","endTime":"2026-12-10T19:00:00Z"}'
 curl -s "http://localhost:8082/api/auctions?status=ACTIVE&page=0&size=12"
-curl -s http://localhost:8082/internal/auctions/1 -H "X-Internal-Key: dev-only-internal-api-key"
 ```
 
 **Teste și imagine:**
-- **Teste:** `./mvnw -B verify`. În profilul `test`, jobul programat e oprit (`app.scheduling.enabled=false`), deci îl apelezi direct din test, cu un `Clock` fix.
-- **Reconstruiește doar containerul tău:** `docker compose up -d --build auction-service`.
+- **Teste:** `./mvnw -B verify`. În profilul `test`, jobul programat e oprit (`app.scheduling.enabled=false`), deci îl apelezi direct din test, cu un `Clock` fix. `MySqlSchemaTests` verifică migrațiile față de entități când Docker merge.
+- **Reconstruiește doar containerul:** `docker compose up -d --build auction-service`.
 
 ## 6. Plan pe sprinturi
 
-### S0 · Setup (28.10–08.11)
-
-- [ ] **K-S0-01 · Board-ul GitHub Project și calendarul întâlnirilor**
-  - **Ce:**
-    - proiectul „Live Auction – Scrum” (coloane Todo / In progress / In review / Done), legat de repository;
-    - adaugi toate issue-urile;
-    - fixezi datele pentru planning și review pentru fiecare sprint.
-  - **Gata când:** board-ul arată toate issue-urile S0–S1; calendarul e anunțat în chat.
-  - **Depinde de:** D-S0-01 (sau `gh auth refresh -s project` pentru D).
-  - **Etichete:** `area:docs` `type:chore` `priority:must`
-- [ ] **K-S0-02 · Regula stand-up-ului asincron**
-  - **Ce:** mesajul fixat în chat cu formatul „Ieri / Azi / Blocaje”, termenul 22:00 și ce se întâmplă cu blocajele.
-  - **Gata când:** toți au postat cel puțin un stand-up în S0.
-  - **Depinde de:** —
-  - **Etichete:** `area:docs` `type:chore` `priority:must`
-- [ ] **K-S0-03 · Primul sprint planning (S1)**
-  - **Ce:** obiectivul S1 și issues mutate în milestone-ul S1, cu A pentru priorități.
-  - **Gata când:** milestone-ul S1 are toate task-urile asumate, fiecare cu un responsabil.
-  - **Depinde de:** K-S0-01.
-  - **Etichete:** `area:docs` `type:chore` `priority:must`
-
-### S1 · Design & fundații (09.11–22.11)
-
-- [ ] **K-S1-01 · Designul final al bazei de date (toate schemele)**
-  - **Ce:**
-    - parcurgi `user_db` cu D și `bidding_db` cu M, plus `auction_db`;
-    - corectezi `V1__init.sql`, `docs/database/README.md` și diagramele ER;
-    - opțional, generezi și EER-ul din Workbench (Reverse Engineer).
-  - **Gata când:** cele trei `V1__init.sql` rulează în Compose fără erori, iar documentul și diagramele corespund cu SQL-ul.
-  - **Depinde de:** —
-  - **Etichete:** `area:docs` `type:docs` `priority:must`
-- [ ] **K-S1-02 · Entitățile Item, ItemPhoto, Auction și enum-urile**
-  - **Ce:** `AuctionStatus` și `SettlementStatus` (`@Enumerated(EnumType.STRING)`), relațiile 1:1 și 1:N din schemă, `@Version` pe `Auction`.
-  - **Gata când:** serviciul pornește cu `ddl-auto: validate`, iar `./mvnw verify` e verde.
-  - **Depinde de:** K-S1-01.
-  - **Etichete:** `area:auction` `type:feature` `priority:must`
-- [ ] **K-S1-03 · POST /api/auctions cu validări**
-  - **Ce:**
-    - `start < end` și durata între 1 minut și 7 zile, altfel `INVALID_AUCTION_TIMES`;
-    - prețurile ≥ 1;
-    - statusul inițial e `ACTIVE` dacă `startTime ≤ now`;
-    - `currentPrice = startingPrice` și `originalEndTime = endTime`.
-  - **Gata când:** răspunde 201 cu `Location`; testele acoperă toate validările.
-  - **Depinde de:** K-S1-02.
-  - **Etichete:** `area:auction` `type:feature` `priority:must`
-- [ ] **K-S1-04 · GET /api/auctions (filtru, paginare, sortare) și GET /api/auctions/{id}**
-  - **Ce:** `PagedModel<AuctionSummary>` filtrat după `status` și `AuctionDetails` cu `serverTime`, conform [contracte §6](../api-contracts.md#6-auction-service-api-public).
-  - **Gata când:** cererile din Postman trec; 404 `AUCTION_NOT_FOUND` e tratat.
-  - **Depinde de:** K-S1-02.
-  - **Etichete:** `area:auction` `type:feature` `priority:must`
-- [ ] **K-S1-05 · Finalizează ADR-004 și diagrama de clase auction-service**
-  - **Ce:** ADR-004 primește statusul „Acceptat”; `docs/uml/class-auction-service.puml` reflectă implementarea; îi trimiți lui M ce s-a schimbat.
-  - **Gata când:** diagrama e regenerată și inclusă în ansamblu.
-  - **Depinde de:** K-S1-02.
-  - **Etichete:** `area:docs` `type:uml` `priority:should`
-
-### S2 · Fluxuri de bază (23.11–06.12)
-
-- [ ] **K-S2-01 · Jobul de ciclu de viață: SCHEDULED → ACTIVE → ENDED**
-  - **Ce:**
-    - `@Scheduled(fixedDelay = 1000)`, cu `Clock` injectat;
-    - pornire la `startTime ≤ now`;
-    - închidere: lock, re-verificare, apoi `ENDED`, `winnerId`, `finalPrice` și `settlement_status = PENDING`.
-  - **Gata când:** testele cu `Clock.fixed(...)` verifică ambele tranziții, inclusiv licitația prelungită care **nu** se închide.
-  - **Depinde de:** K-S1-02.
-  - **Etichete:** `area:auction` `type:feature` `priority:must`
-- [ ] **K-S2-02 · GET /internal/auctions/{id}**
-  - **Ce:** endpoint-ul intern pentru bidding-service, protejat cu filtrul `X-Internal-Key` (401 `INTERNAL_KEY_INVALID`).
-  - **Gata când:** cererea din folderul „internal” al colecției Postman trece; fără cheie, răspunsul e 401.
-  - **Depinde de:** K-S1-04.
-  - **Etichete:** `area:auction` `type:feature` `priority:must`
-- [ ] **K-S2-03 · POST /internal/auctions/{id}/bid-placed: lock și anti-sniping**
-  - **Ce:**
-    - `PESSIMISTIC_WRITE` pe licitație;
-    - 409 `AUCTION_NOT_ACTIVE` dacă `status ≠ ACTIVE` sau `bidAt ≥ endTime`;
-    - actualizezi `currentPrice`, `highestBidderId` și `bidCount`;
-    - dacă `endTime − bidAt < 30 s`, faci `endTime += 30 s` și `extensionCount++`;
-    - răspunzi `{endTime, extended}`.
-  - **Gata când:** testele cu `Clock` fix acoperă: cu prelungire, fără prelungire, după expirare (409), licitație inactivă (409).
-  - **Depinde de:** K-S2-02.
-  - **Etichete:** `area:auction` `type:feature` `priority:must`
-- [ ] **K-S2-04 · Încărcarea și servirea fotografiilor**
-  - **Ce:**
-    - `POST /api/auctions/{id}/photos`: doar vânzătorul; maximum 5 în total; doar jpeg/png/webp (verifică și conținutul, nu doar extensia); maximum 5 MB; nume UUID; salvare în `app.upload-dir`;
-    - `GET /api/auctions/photos/{filename}`, cu `Content-Type` corect.
-  - **Gata când:**
-    - erorile `NOT_AUCTION_OWNER`, `TOO_MANY_PHOTOS`, `UNSUPPORTED_PHOTO_TYPE` și `PHOTO_TOO_LARGE` funcționează;
-    - în Docker, fotografiile supraviețuiesc unui `docker compose restart` (volumul `auction-uploads`).
-  - **Depinde de:** K-S1-03.
-  - **Etichete:** `area:auction` `type:feature` `priority:should`
-- [ ] **K-S2-05 · Evenimentul AUCTION_STARTED**
-  - **Ce:** la pornirea unei licitații, trimiți evenimentul prin `NotificationClient`, după commit.
-  - **Gata când:** `tools/ws-test.html`, abonat la `/topic/auctions/{id}`, primește evenimentul.
-  - **Depinde de:** K-S2-01, R-S1-02.
-  - **Etichete:** `area:auction` `type:feature` `priority:should`
-- [ ] **K-S2-06 · Raport Tehnic: capitolele 2 și 7**
-  - **Ce:** revizuiești și completezi `02-metodologia.md` și `07-baza-de-date.md` cu deciziile reale.
-  - **Gata când:** cap. 2 e pe `develop` până pe 20.11, iar cap. 7 până pe 24.11, cu D ca reviewer.
-  - **Depinde de:** K-S1-01.
-  - **Etichete:** `area:docs` `type:docs` `priority:must`
+Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a simplificat ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)), iar sarcinile de cod rămase s-au rescris mai jos, pentru S3 și S4. Issues-urile vechi s-au închis cu trimitere la ADR-005.
 
 ### S3 · Timp real & integrare (07.12–20.12)
 
-- [ ] **K-S3-01 · Închiderea cu decontare și reîncercarea PENDING**
+- [ ] **K-S3-01 · Entitățile Auction, AuctionPhoto și AuctionRepository**
   - **Ce:**
-    - după commit-ul stării `ENDED`, apelezi `POST /internal/wallet/settlements` (`WalletClient`);
-    - la succes: `DONE`;
-    - la eșec: rămâne `PENDING` și se reîncearcă la fiecare tick.
-  - **Gata când:** testul cu `WalletClient` care eșuează o dată și apoi reușește ajunge la `DONE` și decontează o singură dată.
-  - **Depinde de:** K-S2-01, D-S2-02.
+    - `Auction` și `AuctionPhoto` pe tabelele din `V1__init.sql`, cu enum-urile `AuctionStatus` și `SettlementStatus` (`@JdbcTypeCode(SqlTypes.VARCHAR)`);
+    - metodele de stare din entitate, de exemplu `start()` și `end()`;
+    - `AuctionRepository` cu `findByIdForUpdate` (`@Lock(PESSIMISTIC_WRITE)`), a cărui semnătură o stabilești cu M în prima zi.
+  - **Gata când:** `MySqlSchemaTests` trece cu Docker pornit, iar serviciul pornește pe MySQL din Compose cu `ddl-auto: validate`.
+  - **Depinde de:** —
   - **Etichete:** `area:auction` `type:feature` `priority:must`
-- [ ] **K-S3-02 · Evenimentele AUCTION_ENDED, AUCTION_WON și AUCTION_SOLD**
-  - **Ce:** după decontarea reușită, `ENDED` pe topic. Dacă au existat oferte, mai trimiți `WON` către câștigător și `SOLD` către vânzător.
-  - **Gata când:** în demo-ul cu două browsere, ambii utilizatori primesc notificarea lor.
-  - **Depinde de:** K-S3-01, R-S2-01.
+- [ ] **K-S3-02 · Erorile comune: handler-ul ProblemDetail și codurile licitațiilor**
+  - **Ce:** un singur `@RestControllerAdvice` pentru tot serviciul (ProblemDetail + `code`, `VALIDATION_FAILED` cu `errors[]`, `INTERNAL_ERROR` fără detalii) și o excepție de bază (`ApiException`, cu `status` și `code`) pe care o folosesc și M și R.
+  - **Gata când:** un corp invalid dă 400 `VALIDATION_FAILED` cu lista câmpurilor; un test `@WebMvcTest` trece.
+  - **Depinde de:** —
   - **Etichete:** `area:auction` `type:feature` `priority:must`
-- [ ] **K-S3-03 · GET /api/auctions/mine**
-  - **Ce:** licitațiile apelantului ca vânzător, paginat.
-  - **Gata când:** cererea din Postman trece cu JWT, iar gateway-ul o protejează.
-  - **Depinde de:** K-S1-04.
+- [ ] **K-S3-03 · POST /api/auctions și GET /api/auctions/mine**
+  - **Ce:**
+    - validările din [contracte §6.1](../api-contracts.md#61-post-apiauctions-jwt): titlu, descriere, prețuri, timpi, durata între 1 minut și 7 zile;
+    - vânzătorul vine din `X-User-Name`, iar statusul inițial se decide cu `Clock`;
+    - `GET /api/auctions/mine`, paginat.
+  - **Gata când:** răspunde 201 cu `Location` și 400 `INVALID_AUCTION_TIMES`; există teste unitare cu `Clock` fix.
+  - **Depinde de:** K-S3-01, K-S3-02.
+  - **Etichete:** `area:auction` `type:feature` `priority:must`
+- [ ] **K-S3-04 · GET /api/auctions (filtru, paginare, sortare) și GET /api/auctions/{id}**
+  - **Ce:** `PagedModel<AuctionSummary>` cu filtrul `status` și `AuctionDetails` cu `serverTime`.
+  - **Gata când:** răspunsurile respectă exact formele din contracte §6.4–6.5; 404 `AUCTION_NOT_FOUND` e tratat.
+  - **Depinde de:** K-S3-01.
+  - **Etichete:** `area:auction` `type:feature` `priority:must`
+- [ ] **K-S3-05 · Încărcarea și servirea fotografiilor**
+  - **Ce:** `POST /api/auctions/{id}/photos` (maximum 5, jpeg/png/webp, 5 MB, nume UUID, doar vânzătorul) și `GET /api/auctions/photos/{filename}`.
+  - **Gata când:** fiecare eroare din contracte §6.2 apare în Postman; un nume ca `../../etc/passwd` dă 404.
+  - **Depinde de:** K-S3-03.
   - **Etichete:** `area:auction` `type:feature` `priority:should`
-- [ ] **K-S3-04 · Teste pentru ciclul de viață și anti-sniping cu `Clock` fix**
-  - **Ce:** scenarii complete: creare, pornire, oferte, prelungire, închidere și decontare, cu timpul controlat.
-  - **Gata când:** cel puțin 8 teste verzi în CI.
+- [ ] **K-S3-06 · Jobul de ciclu de viață: SCHEDULED → ACTIVE → ENDED**
+  - **Ce:**
+    - `AuctionLifecycleJob` cu `@Scheduled(fixedDelay = 1000)` și `Clock`;
+    - pornirea: `SCHEDULED → ACTIVE` și `AuctionStartedEvent`;
+    - închiderea: lock, re-verificarea lui `endTime`, `ENDED`, câștigătorul și prețul final, `settlementStatus = PENDING`;
+    - fiecare licitație în tranzacția ei.
+  - **Gata când:** testele cu `Clock` fix acoperă pornirea, închiderea cu și fără oferte și prelungirea prin anti-sniping (licitația nu se închide înainte de noul `endTime`).
   - **Depinde de:** K-S3-01.
   - **Etichete:** `area:auction` `type:feature` `priority:must`
-- [ ] **K-S3-05 · Diagramele de activitate și de stări (finalizare)**
-  - **Ce:** actualizezi `activity-auction-lifecycle.puml`, `state-auction.puml` și `sequence-auction-close.puml` după implementare.
-  - **Gata când:** diagramele sunt regenerate și corespund codului.
-  - **Depinde de:** K-S3-01.
-  - **Etichete:** `area:docs` `type:uml` `priority:should`
-- [ ] **K-S3-06 · Postman: aserțiuni pentru auctions**
-  - **Ce:** teste pentru toate cererile din folderul „auction-service” (status, câmpuri, erori).
-  - **Gata când:** folderul e verde în Newman (CI).
-  - **Depinde de:** R-S2-02.
-  - **Etichete:** `area:auction` `type:feature` `priority:must`
+- [ ] **K-S3-07 · Ceremoniile S3: planning, review și retrospectivă**
+  - **Ce:** sprint planning pe 07.12, cu issues-urile noi mutate în milestone-ul S3; board-ul la zi; sprint review și retrospectivă pe 20.12, cu o acțiune concretă.
+  - **Gata când:** notele de review și acțiunea din retrospectivă sunt într-un issue.
+  - **Depinde de:** —
+  - **Etichete:** `area:docs` `type:chore` `priority:must`
 
 ### S4 · Cloud & final (04.01–17.01)
 
-- [ ] **K-S4-01 · (stretch) Anularea unei licitații programate**
-  - **Ce:** endpoint nou, doar pentru vânzător și doar pentru starea `SCHEDULED` (contract nou aprobat de M).
-  - **Gata când:** US-18 e acceptată de A.
-  - **Depinde de:** —
+- [ ] **K-S4-01 · Decontarea la închidere și reîncercarea PENDING**
+  - **Ce:**
+    - după commit-ul închiderii, `WalletClient.settle(...)`, fără lock ținut pe durata apelului HTTP;
+    - la succes: `settlementStatus = DONE` și `AuctionEndedEvent` (din care modulul `live` trimite `AUCTION_ENDED`, `AUCTION_WON`, `AUCTION_SOLD`);
+    - la eșec: rămâne `PENDING` și se reîncearcă la fiecare tick.
+  - **Gata când:** cu user-service oprit, licitația rămâne `PENDING`; după repornire se decontează o singură dată.
+  - **Depinde de:** K-S3-06, D-S4-01, M-S3-02.
+  - **Etichete:** `area:auction` `type:feature` `priority:must`
+- [ ] **K-S4-02 · Postman: aserțiuni pentru auctions**
+  - **Ce:** teste în tab-ul „Tests” pentru fiecare cerere a ta: status, câmpuri, coduri de eroare.
+  - **Gata când:** folderul rulează verde în Newman (CI-ul lui R).
+  - **Depinde de:** R-S4-02.
+  - **Etichete:** `area:auction` `type:feature` `priority:must`
+- [ ] **K-S4-03 · Diagramele de activitate și de stări după implementare**
+  - **Ce:** actualizezi `activity-auction-lifecycle.puml`, `state-auction.puml` și `sequence-auction-close.puml` după codul real și le regenerezi.
+  - **Gata când:** diagramele corespund codului de pe `develop`.
+  - **Depinde de:** K-S4-01.
+  - **Etichete:** `area:docs` `type:uml` `priority:should`
+- [ ] **K-S4-04 · (opțional) Anularea unei licitații programate**
+  - **Ce:** vânzătorul poate anula o licitație `SCHEDULED` (US-18); contractul se extinde prin PR aprobat de M.
+  - **Gata când:** licitația anulată nu mai apare în liste; o licitație `ACTIVE` nu poate fi anulată.
+  - **Depinde de:** K-S3-03.
   - **Etichete:** `area:auction` `type:feature` `priority:could`
-- [ ] **K-S4-02 · (stretch) Căutare după titlu**
-  - **Ce:** parametrul `q` la `GET /api/auctions`, fără diferențe între majuscule și minuscule.
-  - **Gata când:** US-19 e acceptată de A.
-  - **Depinde de:** —
+- [ ] **K-S4-05 · (opțional) Căutare după titlu**
+  - **Ce:** parametrul `q` pe `GET /api/auctions` (US-19), cu `LIKE` pe titlu.
+  - **Gata când:** căutarea funcționează împreună cu filtrul și paginarea.
+  - **Depinde de:** K-S3-04.
   - **Etichete:** `area:auction` `type:feature` `priority:could`
-- [ ] **K-S4-03 · Retrospectiva întregului proiect**
-  - **Ce:** ce a mers, ce nu și ce am învățat, sub formă de slide-uri pentru prezentarea finală.
-  - **Gata când:** slide-urile sunt incluse în prezentare.
+- [ ] **K-S4-06 · Ceremoniile S4 și retrospectiva întregului proiect**
+  - **Ce:** planning pe 04.01, review pe 17.01 și o retrospectivă a întregului proiect: ce a mers, ce nu, ce ați face altfel.
+  - **Gata când:** concluziile sunt notate într-un issue și folosite în prezentarea finală.
   - **Depinde de:** —
-  - **Etichete:** `area:docs` `type:docs` `priority:should`
+  - **Etichete:** `area:docs` `type:chore` `priority:must`
 
 ## 7. Specificație tehnică
 
@@ -240,30 +180,26 @@ curl -s http://localhost:8082/internal/auctions/1 -H "X-Internal-Key: dev-only-i
 
 | Endpoint | Auth | Detalii |
 |---|---|---|
-| `POST /api/auctions` | JWT (`X-User-Id`) | [contracte §6.1](../api-contracts.md#6-auction-service-api-public) |
+| `POST /api/auctions` | JWT (`X-User-Name`) | [contracte §6.1](../api-contracts.md#6-auction-service-api-public) |
 | `POST /api/auctions/{id}/photos` | JWT, doar vânzătorul | §6.2 |
 | `GET /api/auctions/photos/{filename}`, `GET /api/auctions`, `GET /api/auctions/{id}` | public | §6.3–6.5 |
 | `GET /api/auctions/mine` | JWT | §6.6 |
-| `GET /internal/auctions/{id}`, `POST /internal/auctions/{id}/bid-placed` | `X-Internal-Key` | §8.2 |
 
-### 7.2 Ce consumi
+### 7.2 Ce consumi și ce oferi celorlalte module
 
-**Apeluri către alte servicii:**
-- `POST /internal/wallet/settlements` (user-service, D);
-- `POST /internal/events` (notification-service, R).
+- **Spre user-service:** doar `POST /internal/wallet/settlements`, prin `WalletClient.settle` (S4).
+- **Spre modulul `bid` (M):** `AuctionRepository.findByIdForUpdate` și entitatea `Auction`; M actualizează prețul, liderul și `endTime` în tranzacția lui.
+- **Spre modulul `live` (R):** evenimentele `AuctionStartedEvent` și `AuctionEndedEvent`, publicate cu `ApplicationEventPublisher` în tranzacția ta.
 
-Ambele merg prin interfețe din `client`, cu implementare `@Profile("stub")`. Clientul REST cu timeouts arată ca în ghidul lui M (§7.3): `SimpleClientHttpRequestFactory` cu 2 s / 5 s și `X-Internal-Key` ca header implicit.
-
-**Tabelele tale (`auction_db`):** `items`, `item_photos`, `auctions`, cu detaliile în [database/README §4](../database/README.md#4-auction_db-auction-service-k). Indexurile pe `(status, start_time)` și `(status, end_time)` există pentru jobul tău.
+**Tabelele tale (`auction_db`):** `auctions` și `auction_photos`, cu detaliile în [database/README §4](../database/README.md#4-auction_db-auction-service-k). Indexurile pe `(status, start_time)` și `(status, end_time)` există pentru jobul tău.
 
 **Clase recomandate:**
-- `entity`: `Item`, `ItemPhoto`, `Auction` (cu metodele `start()`, `end()`, `applyBid(...)`, care conțin regulile stării);
-- `service`: `AuctionService`, `PhotoService`, `BidPlacementService`, `AuctionLifecycleJob`;
-- `client`: `WalletClient`, `NotificationClient`.
+- `auction`: `Auction`, `AuctionPhoto`, `AuctionStatus`, `SettlementStatus`, `AuctionRepository`, `AuctionPhotoRepository`, `AuctionService`, `PhotoService`, `AuctionLifecycleJob`, `AuctionController`, record-urile DTO și cele două evenimente;
+- `exception`: `ApiException`, `GlobalExceptionHandler`.
 
 ### 7.3 Codul care previne greșelile clasice
 
-**Timpul vine din `Clock`.** În teste înlocuiești bean-ul `Clock` cu `Clock.fixed(...)`:
+**Timpul vine din `Clock`** (bean-ul există în `ClockConfig`). În teste înlocuiești bean-ul cu `Clock.fixed(...)`:
 
 ```java
 @Bean
@@ -272,16 +208,22 @@ Clock clock() {
 }
 ```
 
-**Lock-ul pe licitație la `bid-placed`.** Același tipar ca în ghidul lui M, cu `@Lock(LockModeType.PESSIMISTIC_WRITE)` pe o metodă `findByIdForUpdate` din `AuctionRepository`.
+**Lock-ul pe licitație** la închidere: același `findByIdForUpdate` pe care îl folosește M la oferte, deci oferta și închiderea se execută una după alta.
+
+```java
+@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("select a from Auction a where a.id = :id")
+Optional<Auction> findByIdForUpdate(@Param("id") Long id);
+```
 
 ### 7.4 Decizii și capcane
 
 - **Închiderea în doi pași:**
   1. tranzacția 1: lock, re-verificare, `ENDED` + `PENDING`, apoi commit;
-  2. **după** commit, apelul HTTP de decontare.
-  
+  2. **după** commit, apelul HTTP de decontare (S4).
+
   Nu ține lock-ul bazei de date pe durata unui apel HTTP.
-- **Re-verifică `endTime` după lock:** între interogare și lock, anti-sniping poate muta sfârșitul.
+- **Re-verifică `endTime` după lock:** între interogare și lock, anti-sniping-ul poate muta sfârșitul.
 - **Un singur tick lent nu blochează următorul:** `fixedDelay` așteaptă terminarea tick-ului. Procesează licitațiile pe rând, fiecare în tranzacția ei, ca o eroare să nu oprească restul.
 - **Fotografii:**
   - verifică tipul real (primii octeți sau `ImageIO`), nu doar `Content-Type`-ul trimis de client;
@@ -289,8 +231,9 @@ Clock clock() {
   - nu construi niciodată calea din `{filename}` fără să validezi formatul UUID (atacuri de tip `../../`).
 - **Câmpuri:**
   - `currentPrice` pornește egal cu `startingPrice`;
-  - `bidCount = 0` înseamnă „fără oferte”, deci `winnerId` și `finalPrice` rămân `null` la închidere.
+  - `bidCount = 0` înseamnă „fără oferte”, deci `winnerUsername` și `finalPrice` rămân `null` la închidere.
 - **`@Scheduled` în teste:** e oprit în profilul `test`. Apelează direct `auctionLifecycleJob.tick()`.
+- **Evenimentele** se publică în metode `@Transactional`. Listener-ii lui R sunt `AFTER_COMMIT` și nu rulează dacă nu există o tranzacție activă.
 
 > **Spring Boot 4 vs. tutoriale Boot 3**
 > - Hibernate 7 + MySQL: în acest proiect `Instant` se mapează pe `DATETIME(6)` prin `hibernate.type.preferred_instant_jdbc_type: TIMESTAMP` (deja configurat). Nu schimba coloanele în `TIMESTAMP`.
@@ -303,24 +246,23 @@ Clock clock() {
 | Aștepți de la | Ce | Cum te deblochezi |
 |---|---|---|
 | D | decontările (`/internal/wallet/settlements`) | `StubWalletClient` (răspunde 200) |
-| R | `/internal/events` | `StubNotificationClient` (doar loghează) |
-| D | gateway cu JWT | trimiți manual `X-User-Id` |
+| M | `WalletClient` (interfața și stub-ul) | M îl scrie la începutul S3 |
+| D | gateway cu JWT | trimiți manual `X-User-Name` |
 
 | Așteaptă de la tine | Ce | Când |
 |---|---|---|
-| M | `GET /internal/auctions/{id}`, `bid-placed` | S2 (M are stub până atunci) |
-| A | listele, detaliile, crearea, fotografiile | S2 |
-| toți | designul final al bazei de date | S1 |
+| M | `Auction` + `findByIdForUpdate`, handler-ul de erori | primele zile din S3 |
+| R | `AuctionStartedEvent`, `AuctionEndedEvent` | S3 / S4 |
+| A | listele, detaliile, crearea, fotografiile | S3 |
+| echipa | ceremoniile și board-ul | fiecare sprint |
 
 ## 9. Documentație
 
 | Ce | Fișier | Termen |
 |---|---|---|
-| Raport cap. 2 (metodologia) | `docs/raport-tehnic/src/02-metodologia.md` | 20.11 |
-| Raport cap. 7 (structura bazei de date) | `docs/raport-tehnic/src/07-baza-de-date.md` | 24.11 |
-| Diagramele ER (pe scheme + ansamblu) | `docs/database/er-*.puml` | S1 |
-| Diagramele de activitate, de stări, secvența de închidere | `docs/uml/activity-…`, `state-…`, `sequence-auction-close.puml` | S3 |
-| ADR-004 | `docs/decisions/ADR-004-database-per-service.md` | 22.11 |
+| Structura bazei de date (la fiecare migrație nouă) | `docs/database/README.md`, `docs/database/er-*.puml` | la schimbări |
+| Diagramele de activitate, de stări, secvența de închidere | `docs/uml/activity-…`, `state-…`, `sequence-auction-close.puml` | S4 |
+| ADR-004 (o schemă per serviciu) | `docs/decisions/ADR-004-database-per-service.md` | la schimbări |
 
 ## 10. Git zilnic
 
@@ -328,19 +270,20 @@ Clock clock() {
 git checkout k/auction
 git fetch origin && git merge origin/develop
 # ... lucrezi ...
+git status                                   # doar fișierele tale: auction/, config/, exception/, docs/database/
 git add auction-service/ docs/database/
-git commit -m "feat(auction): close expired auctions and request settlement"
+git commit -m "feat(auction): close expired auctions"
 git push origin k/auction
 gh pr create --base develop --head k/auction --title "feat(auction): lifecycle job" --body "Closes #<nr>"
 ```
 
-**Conflicte de merge:** [CONTRIBUTING §5](../../CONTRIBUTING.md#5-conflicte-de-merge). După 30.11, schemele se schimbă **doar** prin migrații noi `V2__…`.
+**Conflicte de merge:** [CONTRIBUTING §5](../../CONTRIBUTING.md#5-conflicte-de-merge). Schemele se schimbă **doar** prin migrații noi `V2__…`; `V1__init.sql` nu se mai modifică.
 
 ## 11. Definition of Done
 
-- [ ] `./mvnw -B verify` e verde;
+- [ ] `./mvnw -B verify` e verde, inclusiv `MySqlSchemaTests` când Docker merge;
 - [ ] criteriile „Gata când…” sunt îndeplinite;
-- [ ] tranzițiile de stare și anti-sniping-ul au teste cu `Clock` fix;
+- [ ] tranzițiile de stare au teste cu `Clock` fix;
 - [ ] contractele, colecția Postman, `docs/database/README.md` și diagramele ER sunt actualizate;
 - [ ] PR-ul are CI-ul verde;
 - [ ] funcționează în stack-ul complet.

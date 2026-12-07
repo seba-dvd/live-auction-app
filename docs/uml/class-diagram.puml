@@ -2,113 +2,135 @@
 !pragma layout smetana
 !include _style.puml
 hide circle
-hide empty members
-left to right direction
-title Diagrama de clase — vedere de ansamblu (entități și servicii principale)\n<size:11>DRAFT — asamblează M, cu input de la toți</size>
+skinparam ClassHeaderBackgroundColor #dbe7f3
+title Diagrama de clase: modelul de domeniu al celor două microservicii
 
 package "user-service" {
   class User {
-    - id : Long
     - username : String
+    - password : String
+    - enabled : boolean
     - email : String
     - displayName : String
-    - role : Role
+    - createdAt : Instant
+    + getUsername() : String
+    + addAuthority(authority : Authority) : void
+    + updateProfile(displayName : String, email : String) : void
+    + isEnabled() : boolean
+  }
+  class Authority {
+    - authority : String
+    + getAuthority() : String
   }
   class Wallet {
+    - id : Long
     - balance : long
     - reserved : long
+    - version : long
+    - updatedAt : Instant
     + available() : long
+    + credit(amount : long) : void
+    + debit(amount : long) : void
+    + changeReserved(delta : long) : void
   }
   class WalletReservation {
+    - id : Long
     - auctionId : Long
     - amount : long
+    - createdAt : Instant
+    - updatedAt : Instant
+    + changeAmount(amount : long) : void
   }
   class WalletTransaction {
+    - id : Long
     - type : TransactionType
     - amount : long
     - auctionId : Long
+    - createdAt : Instant
+    + isCredit() : boolean
   }
   class WalletSettlement {
     - auctionId : Long
-    - winnerId : Long
-    - sellerId : Long
     - amount : Long
+    - createdAt : Instant
+    + hasWinner() : boolean
   }
-  class ReservationService {
-    + setReservation(…) : ReservationDto
-    + release(…) : void
-  }
-  class SettlementService {
-    + settle(…) : SettlementResult
+  enum TransactionType <<enumeration>> {
+    SIGNUP_BONUS
+    TOP_UP
+    PAYMENT
+    PAYOUT
   }
 }
 
 package "auction-service" {
-  class Item {
-    - id : Long
-    - sellerId : Long
-    - title : String
-    - description : String
-  }
-  class ItemPhoto {
-    - filename : String
-    - position : int
-  }
   class Auction {
     - id : Long
+    - sellerUsername : String
+    - title : String
+    - description : String
+    - startingPrice : long
+    - minIncrement : long
     - currentPrice : long
-    - highestBidderId : Long
+    - highestBidderUsername : String
+    - bidCount : int
+    - startTime : Instant
     - endTime : Instant
+    - originalEndTime : Instant
+    - extensionCount : int
     - status : AuctionStatus
-    + applyBid(…) : boolean
+    - winnerUsername : String
+    - finalPrice : Long
+    - settlementStatus : SettlementStatus
+    - createdAt : Instant
+    + minimumNextBid() : long
+    + acceptBid(bidder : String, amount : long, now : Instant) : boolean
+    + start() : void
+    + end() : void
+    + markSettled() : void
   }
-  class BidPlacementService {
-    + bidPlaced(…) : BidPlacedResponse
+  class AuctionPhoto {
+    - id : Long
+    - filename : String
+    - position : int
+    + isMain() : boolean
   }
-  class AuctionLifecycleJob {
-    + tick() : void
-  }
-}
-
-package "bidding-service" {
   class Bid {
     - id : Long
-    - auctionId : Long
-    - bidderId : Long
+    - bidderUsername : String
     - amount : long
+    - createdAt : Instant
+    + getAmount() : long
   }
-  class AuctionBidState {
-    - auctionId : Long
-    - highestAmount : Long
-    - highestBidderId : Long
-    + minimumNextBid(…) : long
+  enum AuctionStatus <<enumeration>> {
+    SCHEDULED
+    ACTIVE
+    ENDED
   }
-  class BidService {
-    + placeBid(…) : BidPlacedResponse
-  }
-}
-
-package "notification-service" {
-  class EventEnvelope <<record>> {
-    + type : EventType
-    + auctionId : Long
-    + data : Map<String, Object>
-  }
-  class EventRouter {
-    + route(…) : void
+  enum SettlementStatus <<enumeration>> {
+    NONE
+    PENDING
+    DONE
   }
 }
 
-User "1" -- "1" Wallet
-Wallet "1" *-- "0..*" WalletReservation
-Wallet "1" *-- "0..*" WalletTransaction
-Auction "1" --> "1" Item
-Item "1" *-- "0..5" ItemPhoto
-AuctionBidState "1" .. "0..*" Bid
+' user-service: compositions, associations and multiplicities
+User "1" *-- "1..*" Authority : roluri
+User "1" -- "1" Wallet : deține
+Wallet "1" *-- "0..*" WalletReservation : rezervări
+Wallet "1" *-- "0..*" WalletTransaction : istoric
+WalletSettlement "0..*" --> "1" User : vânzător
+WalletSettlement "0..*" --> "0..1" User : câștigător
+WalletTransaction --> "1" TransactionType
 
-BidService ..> BidPlacementService : <<REST>>\n/internal/auctions
-BidService ..> ReservationService : <<REST>>\n/internal/wallet/reservations
-AuctionLifecycleJob ..> SettlementService : <<REST>>\n/internal/wallet/settlements
-BidService ..> EventRouter : <<REST>>\n/internal/events
-AuctionLifecycleJob ..> EventRouter : <<REST>>\n/internal/events
+' auction-service
+Auction "1" *-- "0..5" AuctionPhoto : fotografii
+Bid "0..*" --> "1" Auction : licitație
+Auction --> "1" AuctionStatus
+Auction --> "1" SettlementStatus
+
+' References between the two services: by username / auction id, never by object
+Auction ..> User : <<ref. logică>>\nsellerUsername
+Bid ..> User : <<ref. logică>>\nbidderUsername
+WalletReservation ..> Auction : <<ref. logică>>\nauctionId
 @enduml

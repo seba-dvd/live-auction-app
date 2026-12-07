@@ -74,7 +74,7 @@ fi
 step "5. Labels"
 create_label() { gh label create "$1" --color "$2" --description "$3" --force -R "$FULL" >/dev/null && echo "  $1"; }
 for id in D M K A R; do create_label "owner:$id" "5319e7" "Owned by $id (see docs/team/$id.md)"; done
-for area in gateway user auction bidding notification frontend devops docs; do create_label "area:$area" "1d76db" "Area: $area"; done
+for area in gateway user auction bid live frontend devops docs; do create_label "area:$area" "1d76db" "Area: $area"; done
 create_label "type:feature" "0e8a16" "New functionality"
 create_label "type:story" "fbca04" "User story (Product Owner)"
 create_label "type:bug" "d73a4a" "Something does not work as specified"
@@ -96,8 +96,8 @@ create_milestone() {
 create_milestone "S0 Setup" "2026-11-08T21:59:00Z" "28.10–08.11.2026: everyone runs the stack; topic and roles presented"
 create_milestone "S1 Design & fundații" "2026-11-22T21:59:00Z" "09.11–22.11.2026: UML, DB design, contracts v1, entities, auth"
 create_milestone "S2 Fluxuri de bază" "2026-12-06T21:59:00Z" "23.11–06.12.2026: auctions, bidding with reservations, WebSocket; report 30.11"
-create_milestone "S3 Timp real & integrare" "2026-12-20T21:59:00Z" "07.12–20.12.2026: anti-sniping, settlement, notifications, Postman"
-create_milestone "S4 Cloud & final" "2027-01-17T21:59:00Z" "04.01–17.01.2027: cloud deployment, CD, demo"
+create_milestone "S3 Timp real & integrare" "2026-12-20T21:59:00Z" "07.12–20.12.2026: simplified architecture (ADR-005); auth, wallet, auctions, live bids, front-end pages"
+create_milestone "S4 Cloud & final" "2027-01-17T21:59:00Z" "04.01–17.01.2027: settlement, private notifications, Postman in CI, cloud, CD, demo"
 
 step "7. Issues (from scripts/github/issues.json)"
 "$PY" scripts/github/create_issues.py "$FULL"

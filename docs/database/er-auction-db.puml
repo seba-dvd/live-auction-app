@@ -1,54 +1,62 @@
 @startuml er-auction-db
 !pragma layout smetana
 !include ../uml/_style.puml
-hide circle
-hide empty members
-title Schema auction_db — diagrama entitate-relație\n<size:11>responsabil: K. * = NOT NULL</size>
-
-entity "items" as items {
-  * id : BIGINT <<PK>>
-  --
-  * seller_id : BIGINT <<ref. logică>>
-  * title : VARCHAR(120)
-  * description : VARCHAR(2000)
-  * created_at : DATETIME(6)
-}
-
-entity "item_photos" as photos {
-  * id : BIGINT <<PK>>
-  --
-  * item_id : BIGINT <<FK>>
-  * filename : VARCHAR(64) <<UQ>>
-  * position : INT
-  ..
-  UQ (item_id, position), position 0..4
-}
+!include ../uml/_er-style.puml
+title Schema auction_db (auction-service): tabele, coloane și relații
 
 entity "auctions" as auctions {
-  * id : BIGINT <<PK>>
+  $pk("id", "BIGINT")
+  $ref("seller_username", "VARCHAR(50)")
+  $col("title", "VARCHAR(120)")
+  $col("description", "VARCHAR(2000)")
+  $col("starting_price", "BIGINT")
+  $col("min_increment", "BIGINT")
+  $col("current_price", "BIGINT")
+  $refnul("highest_bidder_username", "VARCHAR(50)")
+  $col("bid_count", "INT")
+  $col("start_time", "DATETIME(6)")
+  $col("end_time", "DATETIME(6)")
+  $col("original_end_time", "DATETIME(6)")
+  $col("extension_count", "INT")
+  $col("status", "VARCHAR(20)")
+  $refnul("winner_username", "VARCHAR(50)")
+  $nul("final_price", "BIGINT")
+  $col("settlement_status", "VARCHAR(20)")
+  $col("created_at", "DATETIME(6)")
   --
-  * item_id : BIGINT <<FK, UQ>>
-  * seller_id : BIGINT <<ref. logică>>
-  * starting_price : BIGINT
-  * min_increment : BIGINT
-  * current_price : BIGINT
-  highest_bidder_id : BIGINT <<ref. logică>>
-  * bid_count : INT
-  * start_time : DATETIME(6)
-  * end_time : DATETIME(6)
-  * original_end_time : DATETIME(6)
-  * extension_count : INT
-  * status : VARCHAR(20)
-  winner_id : BIGINT <<ref. logică>>
-  final_price : BIGINT
-  * settlement_status : VARCHAR(20)
-  * version : BIGINT
-  * created_at : DATETIME(6)
-  ..
-  status ∈ {SCHEDULED, ACTIVE, ENDED}
-  settlement_status ∈ {NONE, PENDING, DONE}
+  $idx("INDEX (status, start_time), (status, end_time), (seller_username)")
+  $idx("CHECK status IN (SCHEDULED, ACTIVE, ENDED)")
+  $idx("CHECK settlement_status IN (NONE, PENDING, DONE)")
+  $idx("CHECK starting_price ≥ 1, min_increment ≥ 1, current_price ≥ starting_price")
+  $idx("CHECK end_time > start_time, end_time ≥ original_end_time")
+  $idx("CHECK liderul există doar dacă bid_count > 0")
 }
 
-items ||--o{ photos : item_id
-items ||--|| auctions : item_id
+entity "auction_photos" as photos {
+  $pk("id", "BIGINT")
+  $fk("auction_id", "BIGINT")
+  $col("filename", "VARCHAR(64)")
+  $col("position", "INT")
+  --
+  $idx("UNIQUE (filename), UNIQUE (auction_id, position)")
+  $idx("CHECK position BETWEEN 0 AND 4")
+  $idx("FOREIGN KEY ... ON DELETE CASCADE")
+}
+
+entity "bids" as bids {
+  $pk("id", "BIGINT")
+  $fk("auction_id", "BIGINT")
+  $ref("bidder_username", "VARCHAR(50)")
+  $col("amount", "BIGINT")
+  $col("created_at", "DATETIME(6)")
+  --
+  $idx("UNIQUE (auction_id, amount)")
+  $idx("INDEX (auction_id, created_at), (bidder_username, created_at)")
+  $idx("CHECK amount > 0")
+}
+
+auctions ||--o{ photos
+auctions ||--o{ bids
+
+$legend()
 @enduml

@@ -1,13 +1,13 @@
 @startuml state-auction
 !pragma layout smetana
 !include _style.puml
-title Diagrama de stări — Auction.status\n<size:11>DRAFT — responsabil: K</size>
+title Diagrama de stări: Auction.status
 
 [*] --> SCHEDULED : creare\n[startTime > now]
 [*] --> ACTIVE : creare\n[startTime ≤ now]
 SCHEDULED --> ACTIVE : tick [startTime ≤ now]\n/ AUCTION_STARTED
-ACTIVE --> ACTIVE : bid-placed [bidAt < endTime]\n/ currentPrice, bidCount++;\ndacă endTime − bidAt < 30 s:\nendTime += 30 s
-ACTIVE --> ENDED : tick [endTime ≤ now]\n/ winnerId, finalPrice
+ACTIVE --> ACTIVE : ofertă acceptată [now < endTime]\n/ currentPrice, bidCount++;\ndacă endTime − now < 30 s:\nendTime += 30 s
+ACTIVE --> ENDED : tick [endTime ≤ now]\n/ winnerUsername, finalPrice
 
 state ENDED {
   [*] --> PENDING

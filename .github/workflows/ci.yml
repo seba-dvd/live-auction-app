@@ -34,7 +34,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
         run: |
-          SERVICES="api-gateway user-service auction-service bidding-service notification-service"
+          SERVICES="api-gateway user-service auction-service"
           build_all=false
           changed=""
           if [ "$EVENT" = "pull_request" ]; then

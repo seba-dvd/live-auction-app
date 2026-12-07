@@ -1,10 +1,11 @@
 <!doctype html>
 <!--
-  STOMP/WebSocket test page for the notification-service (owner: R).
+  STOMP/WebSocket test page for the live module of auction-service (owner: R).
   Serve it over http so the browser sends an allowed Origin (file:// sends "null", which is rejected):
       python -m http.server 5500 --directory tools      or      npx --yes http-server tools -p 5500
   then open http://localhost:5500/ws-test.html
-  Send test events with Postman: "internal API (direct ports)" -> "[notification] Publish event".
+  Events arrive when something happens: place a bid (Postman: POST /api/bids) or let the lifecycle job
+  start / end an auction.
 -->
 <html lang="ro">
   <head>

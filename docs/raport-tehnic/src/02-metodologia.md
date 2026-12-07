@@ -1,62 +1,31 @@
-<!-- Responsabil: K (Scrum Master). Cerința (a) a disciplinei: modelul de dezvoltare ales și descrierea lui. -->
+<!-- Responsabil: K (Scrum Master). Cerința (a): modelul de dezvoltare ales și descrierea lui. Versiunea 2 (07.12.2026). -->
 
 # Metodologia de dezvoltare
 
-## Modele analizate
+## Alegerea modelului
 
-La curs au fost prezentate mai multe modele de dezvoltare software [1]. Echipa le-a comparat din perspectiva proiectului:
-- 5 membri cu roluri diferite;
-- termene intermediare fixe (Raportul Tehnic, prezentările de stadiu);
-- cerințe care se clarifică pe parcurs.
+Echipa a comparat modelele de dezvoltare prezentate la curs [1], ținând cont de specificul proiectului: cinci membri cu roluri diferite, termene intermediare fixe și cerințe care se clarifică pe parcurs.
 
 Tabelul: Comparația modelelor de dezvoltare
 
-| Model | Caracteristici | Potrivire pentru proiect |
-|---|---|---|
-| Waterfall (cascadă) | etape secvențiale: cerințe, proiectare, implementare, testare; schimbările târzii sunt costisitoare | slabă: integrarea și testarea ar veni abia la final, iar riscul de a nu avea nimic funcțional la prezentarea de stadiu este mare |
-| Agile / Scrum | iterații scurte (sprinturi), increment funcțional la fiecare sprint, roluri clare, adaptare pe baza feedbackului | foarte bună: livrări intermediare care se potrivesc cu ședințele disciplinei, roluri care corespund rolurilor cerute de curs |
-| DevOps | integrare și livrare continuă, automatizare, responsabilitate comună pentru operare | complementar: practicile DevOps (CI/CD, Docker) sunt folosite în interiorul sprinturilor Scrum |
-| Rapid Application Development | prototipare rapidă, implicarea intensă a utilizatorului | parțială: lipsesc procesele pentru coordonarea a 5 persoane |
+| Model | Potrivire pentru proiect |
+|---|---|
+| Waterfall (cascadă) | slabă: integrarea și testarea vin abia la final, iar schimbările târzii sunt costisitoare |
+| Agile / Scrum | foarte bună: increment funcțional la fiecare sprint, roluri clare, adaptare după feedback |
+| DevOps | complementară: integrarea continuă și containerele se folosesc în interiorul sprinturilor |
+| Rapid Application Development | parțială: prototipare rapidă, dar fără procese pentru coordonarea a cinci persoane |
 
-**Decizia:** echipa folosește **Scrum** pentru organizarea muncii și **practici DevOps** pentru calitatea tehnică: integrare continuă, containere și livrare automată în cloud (planificată pentru S3–S4). Scrum oferă:
-- un increment demonstrabil la fiecare două săptămâni;
-- un backlog prioritizat de Product Owner;
-- puncte regulate de sincronizare care fac vizibile blocajele.
+**Decizia:** echipa lucrează după **Scrum** [2] și folosește **practici DevOps** pentru calitatea tehnică: integrare continuă, containere Docker și livrare în cloud. Adaptarea după feedback a fost pusă în practică la începutul sprintului S3: după observațiile coordonatorului la prima versiune a acestui raport, arhitectura a fost simplificată (capitolul 4), iar backlog-ul a fost replanificat.
 
-Aceste lucruri sunt esențiale într-o echipă studențească, în care membrii lucrează în paralel și asincron.
+## Scrum în echipă
 
-## Scrum în echipa noastră
-
-**Roluri Scrum** [2]:
-- **Product Owner (A)** gestionează backlog-ul.
-- **Scrum Master (K)** facilitează procesul și elimină blocajele.
-- **Echipa de dezvoltare** este formată din toți cei cinci membri. Fiecare deține o componentă: un microserviciu sau front-end-ul.
-
-Rolurile suplimentare cerute de disciplină (Project Manager, Technical Lead, DevOps Engineer) sunt descrise în capitolul 3.
-
-Evenimentele Scrum sunt adaptate la programul echipei și la ritmul ședințelor de laborator, accentul fiind pus pe comunicarea asincronă în chat și pe sincronizările de la începutul și finalul sprinturilor.
-
-Tabelul: Evenimentele Scrum adaptate proiectului
-
-| Eveniment | Când | Durată | Rezultat |
-|---|---|---|---|
-| Sprint planning | la începutul sprintului (la laborator sau online) | 30–45 min | obiectivul sprintului; issues alese din backlog și atribuite în milestone-ul sprintului |
-| Sincronizare asincronă (stand-up) | pe parcursul sprintului, în chatul echipei, ori de câte ori apar progrese sau blocaje | 2–3 min / membru | actualizări scurte despre stadiul sarcinilor și semnalarea blocajelor către Scrum Master |
-| Sprint review | la finalul sprintului | 20–25 min | verificarea incrementului și a livrabilelor față de criteriile de acceptanță |
-| Retrospectiva | la finalul sprintului, după review | 15–20 min | identificarea blocajelor apărute și ajustarea modului de lucru pentru sprintul următor |
-
-**Artefacte:**
+- **Roluri Scrum:** Product Owner (A), Scrum Master (K) și echipa de dezvoltare, formată din toți cei cinci membri. Rolurile suplimentare cerute de curs sunt descrise în capitolul 3.
+- **Evenimente:** sprinturi de două săptămâni, cu sprint planning la început, sprint review și retrospectivă la final, plus stand-up asincron în chatul echipei.
 - **Product backlog:** issues GitHub de tip `type:story`, cu criterii de acceptanță „Dat fiind / Când / Atunci” și prioritate MoSCoW.
-- **Sprint backlog:** issues-urile din milestone-ul sprintului curent, urmărite prin milestone-urile și etichetele GitHub (`owner:*`, `area:*`, `priority:*`).
-- **Incrementul:** codul integrat pe ramura `main` la finalul sprintului, marcat cu tag-ul `v0.<sprint>.0`.
+- **Sprint backlog:** issues-urile din milestone-ul sprintului, etichetate cu responsabilul (`owner:*`) și zona de cod (`area:*`).
+- **Increment:** codul integrat pe ramura `main` la finalul sprintului, marcat cu un tag de versiune.
 
-**Definition of Done.** O sarcină este gata când:
-- codul compilează și testele trec;
-- criteriile de acceptanță sunt îndeplinite;
-- PR-ul spre `develop` are CI-ul verde;
-- contractele API și colecția Postman sunt actualizate;
-- nu există secrete în cod;
-- funcționalitatea rulează în stack-ul complet din Docker Compose.
+**Definition of Done.** O sarcină este gata când codul compilează și testele trec, criteriile de acceptanță sunt îndeplinite, pull request-ul are CI-ul verde, contractele API sunt actualizate și funcționalitatea rulează în Docker Compose.
 
 ## Calendarul sprinturilor
 
@@ -64,35 +33,14 @@ Tabelul: Calendarul sprinturilor
 
 | Sprint | Perioada | Obiectiv |
 |---|---|---|
-| S0, Pregătire | 28.10 – 08.11.2026 | mediul de lucru funcțional pentru toți; tema și rolurile prezentate |
-| S1, Design și fundații | 09.11 – 22.11.2026 | diagrame UML, baza de date, contracte API v1, entități, autentificare |
-| S2, Fluxuri de bază | 23.11 – 06.12.2026 | licitații, licitare cu rezervarea fondurilor, WebSocket; Raport Tehnic (02.12) |
-| S3, Timp real și integrare | 07.12 – 20.12.2026 | anti-sniping, decontare, notificări, pagina live, Postman |
-| S4, Cloud și final | 04.01 – 17.01.2027 | implementare în cloud, livrare automată, teste, demonstrație |
+| S0, Pregătire | 28.10 – 08.11.2026 | mediul de lucru, scheletul aplicației, CI; prezentarea temei și a rolurilor |
+| S1, Proiectare | 09.11 – 22.11.2026 | diagramele UML, baza de date, contractele API |
+| S2, Raportul Tehnic | 23.11 – 06.12.2026 | Raportul Tehnic (02.12); începutul implementării entităților |
+| S3, Fluxurile de bază | 07.12 – 20.12.2026 | arhitectura simplificată; autentificare, portofel, licitații, licitare live |
+| S4, Finalizare | 04.01 – 17.01.2027 | decontare, notificări private, teste, Postman, cloud, demonstrație |
 
 ## Fluxul de lucru cu Git
 
-Codul se află într-un singur depozit GitHub (monorepo). Reguli:
-
-- **`main`:** conține doar versiuni stabile. Primește la final de sprint un pull request din `develop`, integrat de Project Manager.
-- **`develop`:** ramura de integrare. Primește pull request-uri din ramurile personale.
-- **Ramurile personale de lungă durată:** `d/user-gateway`, `m/bidding`, `k/auction`, `a/frontend`, `r/devops`. Fiecare membru lucrează pe ramura lui și o sincronizează cu `develop` după fiecare integrare.
-- **Protecția ramurilor:** `main` și `develop` primesc modificări doar prin pull request, fără aprobare obligatorie. Force-push-ul și ștergerea sunt interzise.
-- **Merge:** pull request-urile se integrează doar prin merge commit, nu prin squash, ca ramurile de lungă durată să rămână ușor de sincronizat.
-- **Mesajele de commit** respectă convenția Conventional Commits, de exemplu `feat(bidding): ...`. Fiecare pull request închide issue-ul lui prin `Closes #…`.
-- **Integrarea continuă** (GitHub Actions) compilează și testează la fiecare push doar componentele modificate.
-
-## Instrumente
-
-Tabelul: Instrumentele folosite în procesul de dezvoltare
-
-| Scop | Instrument |
-|---|---|
-| Cod, revizuiri, sarcini | GitHub (repository, pull requests, Issues, Milestones) |
-| Integrare continuă și livrare | GitHub Actions, GitHub Container Registry |
-| Dezvoltare backend | IntelliJ IDEA, JDK 21, Maven Wrapper |
-| Dezvoltare front-end | Node.js 24 LTS, Vite, VS Code / IntelliJ |
-| Rulare locală | Docker Desktop (WSL2), Docker Compose |
-| Testarea API-ului | Postman, Newman |
-| Diagrame | PlantUML, MySQL Workbench |
-| Comunicare | chatul echipei, ședințele de laborator |
+- Codul stă într-un singur depozit GitHub (monorepo), cu ramurile `main` (versiuni stabile), `develop` (integrare) și câte o ramură personală per membru.
+- Modificările intră în `develop` și `main` doar prin pull request cu CI verde; force-push-ul și ștergerea ramurilor sunt interzise.
+- Mesajele de commit respectă convenția Conventional Commits, de exemplu `feat(bid): place bid with pessimistic lock`, iar fiecare pull request închide issue-ul lui prin `Closes #…`.

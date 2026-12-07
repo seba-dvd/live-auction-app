@@ -13,9 +13,9 @@ Tabelul: Calendarul sprinturilor și jaloanele proiectului
 | S0, Pregătire | 28.10 – 08.11.2026 | toți membrii rulează aplicația local; rolurile și tema sunt prezentate | Ședința 3 (02/09.11); înregistrarea temei până la 09.11 |
 | S1, Design și fundații | 09.11 – 22.11.2026 | diagramele use case și de clase; designul bazei de date; contractele API v1 înghețate; entități și CRUD de bază; autentificarea | Ședințele 4–5 |
 | S2, Fluxuri de bază | 23.11 – 06.12.2026 | crearea și răsfoirea licitațiilor, ciclul de viață, licitarea cu rezervarea fondurilor, difuzarea prin WebSocket, CI verde | **Raport Tehnic: Proiectare, 30.11** (intern 27.11) |
-| S3, Timp real și integrare | 07.12 – 20.12.2026 | anti-sniping, închiderea automată și decontarea, notificările, pagina live, colecția Postman completă | Ședințele 6–7: prezentarea stadiului |
+| S3, Timp real și integrare | 07.12 – 20.12.2026 | arhitectura simplificată; autentificare, portofel, licitații, oferte cu anti-sniping, licitare live, paginile front-end | Ședințele 6–7: prezentarea stadiului |
 | Vacanță | 21.12.2026 – 03.01.2027 | timp-tampon opțional | — |
-| S4, Cloud și final | 04.01 – 17.01.2027 | implementarea în cloud, livrarea automată, teste, scenariul de demonstrație | prezentarea finală |
+| S4, Cloud și final | 04.01 – 17.01.2027 | decontarea, notificările private, testele, Postman în CI, implementarea în cloud, scenariul de demonstrație | prezentarea finală |
 
 ## Părți interesate
 
@@ -35,10 +35,10 @@ Tabelul: Rolurile din echipă
 | ID | Membru | Rol | Componente | Responsabilități principale |
 |---|---|---|---|---|
 | D | Pilat David Sebastian | Project Manager | user-service, api-gateway | planificare, termene, riscuri, administrarea depozitului, release-uri, asamblarea Raportului Tehnic, prezentări |
-| M | Mituleci Tudor | Technical Lead | bidding-service, contracte API, arhitectură | decizii tehnice, aprobarea contractelor, revizuiri de cod, diagrama de clase, integrare |
-| K | Kubanda Andrei | Scrum Master | auction-service, baza de date | ceremoniile Scrum, board-ul, eliminarea blocajelor, designul bazei de date |
+| M | Mituleci Tudor | Technical Lead | modulul de oferte din auction-service, contracte API, arhitectură | decizii tehnice, aprobarea contractelor, revizuiri de cod, diagrama de clase, integrare |
+| K | Kubanda Andrei | Scrum Master | auction-service (licitații), baza de date | ceremoniile Scrum, board-ul, eliminarea blocajelor, designul bazei de date |
 | A | Nicolescu Andreas | Product Owner | front-end, backlog | user stories, priorități, acceptanța poveștilor, diagrama use case, scenariul de demo |
-| R | Luncașu Răzvan | DevOps Engineer | notification-service, infrastructură, Postman | Docker, Compose, CI/CD, cloud, colecția Postman, sprijin pentru problemele de mediu |
+| R | Luncașu Răzvan | DevOps Engineer | modulul live din auction-service, infrastructură, Postman | Docker, Compose, CI/CD, cloud, colecția Postman, sprijin pentru problemele de mediu |
 
 ## Matricea RACI
 
@@ -53,10 +53,10 @@ Tabelul: Matricea RACI
 | Backlog și priorități | C | C | C | A/R | I |
 | Ceremonii Scrum și board | C | I | A/R | C | I |
 | user-service și api-gateway | R | A | I | C | I |
-| auction-service și designul bazei de date | C | A | R | I | I |
-| bidding-service | C | A/R | C | I | I |
+| auction-service (licitații) și designul bazei de date | C | A | R | I | I |
+| auction-service (oferte) | C | A/R | C | I | I |
 | Front-end | I | A | I | R | I |
-| notification-service, Docker, CI/CD, cloud | C | A | I | I | R |
+| auction-service (live), Docker, CI/CD, cloud | C | A | I | I | R |
 | Raport Tehnic (capitole proprii și asamblare) | A/R | R | R | R | R |
 | Prezentări și demonstrație | A/R | R | R | R | R |
 

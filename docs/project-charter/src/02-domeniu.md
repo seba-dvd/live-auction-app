@@ -40,9 +40,9 @@ Tabelul: Cerințele obligatorii ale disciplinei și modul în care sunt acoperit
 
 | Cerința disciplinei | Cum o acoperim |
 |---|---|
-| Cel puțin 2 microservicii Spring Boot | 5 servicii: api-gateway, user-service, auction-service, bidding-service, notification-service (Spring Boot 4.1, Java 21) |
-| Comunicare REST între microservicii | API intern `/internal/**` (rezervări, decontări, actualizarea licitației, evenimente), protejat cu cheie internă |
-| Bază de date SQL | MySQL 8.4, câte o schemă per serviciu (`user_db`, `auction_db`, `bidding_db`), migrații Flyway |
+| Cel puțin 2 microservicii Spring Boot | user-service și auction-service, în spatele unui api-gateway (Spring Boot 4.1, Java 21); arhitectura simplificată pe 07.12.2026 (ADR-005) |
+| Comunicare REST între microservicii | API intern `/internal/wallet/**` (rezervări și decontări), apelat de auction-service și protejat cu cheie internă |
+| Bază de date SQL | MySQL 8.4, câte o schemă per serviciu (`user_db`, `auction_db`), migrații Flyway; conturile în tabelele Spring Security `users` și `authorities` |
 | Docker și Docker Compose | Dockerfile multi-stage per serviciu, `docker-compose.yml` cu healthcheck-uri; fișiere separate pentru dezvoltare și producție |
 | Implementare în cloud | mașină virtuală în cloud, imagini în GitHub Container Registry, livrare automată prin GitHub Actions |
 | Testare cu Postman sau front-end | colecție Postman cu aserțiuni (rulată și în CI cu Newman), plus front-end React |

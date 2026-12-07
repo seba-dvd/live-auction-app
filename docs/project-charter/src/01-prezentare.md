@@ -14,7 +14,7 @@ Tabelul: Date de identificare a proiectului
 | Perioada | 28.10.2026 – 17.01.2027 (prezentarea finală, la data stabilită de coordonator) |
 | Metodologie | Agile / Scrum, sprinturi de două săptămâni |
 | Depozit de cod | GitHub, privat: `seba-dvd/live-auction-app` |
-| Versiunea cartei | 1.0, 27.10.2026 |
+| Versiunea cartei | 1.1, 07.12.2026 |
 
 ## Scop și justificare
 
@@ -24,7 +24,7 @@ Tabelul: Date de identificare a proiectului
 - fondurile se rezervă la licitare, iar la final câștigătorul plătește și vânzătorul încasează automat.
 
 **De ce o platformă de licitații live:** tema acoperă natural toate cerințele disciplinei:
-- **microservicii Spring Boot:** utilizatori și portofel, licitații, oferte, notificări;
+- **microservicii Spring Boot:** utilizatori și portofel; licitații, oferte și notificări live;
 - **comunicare REST** între servicii;
 - **bază de date relațională**, în care corectitudinea mișcărilor de bani contează;
 - **containerizare** cu Docker și Docker Compose;
@@ -44,7 +44,7 @@ Tabelul: Obiectivele proiectului (SMART)
 
 | Cod | Obiectiv | Indicator de realizare | Termen |
 |---|---|---|---|
-| O1 | Scheletul aplicației rulează integral pe calculatorul fiecărui membru | `docker compose up` pornește cele 5 servicii, baza de date și front-end-ul; CI verde | 08.11.2026 |
+| O1 | Scheletul aplicației rulează integral pe calculatorul fiecărui membru | `docker compose up` pornește serviciile, baza de date și front-end-ul; CI verde | 08.11.2026 |
 | O2 | Raportul Tehnic: Proiectare este predat complet | conține metodologia, rolurile, structura bazei de date, diagramele de clase și use case | 30.11.2026 |
 | O3 | Fluxurile de bază funcționează integrat | înregistrare, autentificare, creare licitație, licitare cu rezervarea fondurilor, actualizare live | 06.12.2026 |
 | O4 | MVP-ul complet poate fi demonstrat cu două browsere | anti-sniping, închidere automată, plata câștigătorului, încasarea vânzătorului, notificări „depășit” | 20.12.2026 |

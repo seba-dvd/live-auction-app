@@ -61,8 +61,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "if (pm.response.code === 201) { pm.collectionVariables.set('userId', pm.response.json().id); }"
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
                 ]
               }
             }
@@ -92,7 +91,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"usernameOrEmail\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -113,7 +112,6 @@
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.collectionVariables.set('token', body.accessToken);",
-                  "pm.collectionVariables.set('userId', body.user.id);",
                   "pm.test('token saved', () => pm.expect(body.accessToken).to.be.a('string'));"
                 ]
               }
@@ -203,14 +201,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "raw": "{{baseUrl}}/api/users/{{username}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "users",
-                "{{userId}}"
+                "{{username}}"
               ]
             }
           },
@@ -704,7 +702,7 @@
       ]
     },
     {
-      "name": "bidding-service",
+      "name": "auction-service (bids)",
       "item": [
         {
           "id": "07fee615-565a-5ce8-b223-3f66ea7d2546",
@@ -860,7 +858,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": {{userId}},\n  \"auctionId\": {{auctionId}},\n  \"amount\": 150\n}",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"auctionId\": {{auctionId}},\n  \"amount\": 150\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -896,7 +894,7 @@
               }
             ],
             "url": {
-              "raw": "{{userServiceUrl}}/internal/wallet/reservations?userId={{userId}}&auctionId={{auctionId}}",
+              "raw": "{{userServiceUrl}}/internal/wallet/reservations?username={{username}}&auctionId={{auctionId}}",
               "host": [
                 "{{userServiceUrl}}"
               ],
@@ -907,8 +905,8 @@
               ],
               "query": [
                 {
-                  "key": "userId",
-                  "value": "{{userId}}"
+                  "key": "username",
+                  "value": "{{username}}"
                 },
                 {
                   "key": "auctionId",
@@ -961,7 +959,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"auctionId\": {{auctionId}},\n  \"winnerId\": {{userId}},\n  \"sellerId\": 2,\n  \"amount\": 150\n}",
+              "raw": "{\n  \"auctionId\": {{auctionId}},\n  \"winnerUsername\": \"{{username}}\",\n  \"sellerUsername\": \"seller_user\",\n  \"amount\": 150\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -980,199 +978,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "id": "f2926a33-a0fb-5175-82d2-e2bb89e90cc1",
-          "name": "[auction] Get auction (internal)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Internal-Key",
-                "value": "{{internalApiKey}}"
-              }
-            ],
-            "url": {
-              "raw": "{{auctionServiceUrl}}/internal/auctions/{{auctionId}}",
-              "host": [
-                "{{auctionServiceUrl}}"
-              ],
-              "path": [
-                "internal",
-                "auctions",
-                "{{auctionId}}"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "id": "0c9c74fd-08ed-5ad8-b72d-f8788ea68248",
-          "name": "[auction] Bid placed",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "X-Internal-Key",
-                "value": "{{internalApiKey}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{auctionServiceUrl}}/internal/auctions/{{auctionId}}/bid-placed",
-              "host": [
-                "{{auctionServiceUrl}}"
-              ],
-              "path": [
-                "internal",
-                "auctions",
-                "{{auctionId}}",
-                "bid-placed"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"amount\": 150,\n  \"bidderId\": {{userId}},\n  \"bidAt\": \"{{now}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set('now', new Date().toISOString());"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "id": "85e6de77-c7a3-5627-99b9-671a915b6cac",
-          "name": "[bidding] Highest bid",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Internal-Key",
-                "value": "{{internalApiKey}}"
-              }
-            ],
-            "url": {
-              "raw": "{{biddingServiceUrl}}/internal/bids/auction/{{auctionId}}/highest",
-              "host": [
-                "{{biddingServiceUrl}}"
-              ],
-              "path": [
-                "internal",
-                "bids",
-                "auction",
-                "{{auctionId}}",
-                "highest"
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "id": "c9f503ae-1844-5ff8-b565-17e61f98c556",
-          "name": "[notification] Publish event",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "X-Internal-Key",
-                "value": "{{internalApiKey}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{notificationServiceUrl}}/internal/events",
-              "host": [
-                "{{notificationServiceUrl}}"
-              ],
-              "path": [
-                "internal",
-                "events"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"type\": \"BID_PLACED\",\n  \"auctionId\": {{auctionId}},\n  \"targetUserId\": null,\n  \"data\": {\n    \"bidId\": 1,\n    \"amount\": 150,\n    \"bidderId\": {{userId}},\n    \"bidderUsername\": \"{{username}}\",\n    \"bidCount\": 1,\n    \"endTime\": \"{{endTime}}\",\n    \"extended\": false\n  }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 202', () => pm.response.to.have.status(202));"
                 ]
               }
             }
@@ -1180,14 +985,10 @@
         },
         {
           "id": "a06cb55b-c2a9-571c-856a-569c532d7f66",
-          "name": "[direct] Get my profile with X-User-Id",
+          "name": "[direct] Get my profile with X-User-Name",
           "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}"
-              },
               {
                 "key": "X-User-Name",
                 "value": "{{username}}"
@@ -1223,7 +1024,7 @@
           ]
         }
       ],
-      "description": "Service-to-service endpoints, never routed by the gateway. Needs docker-compose.override.yml (ports 8081-8084)."
+      "description": "Service-to-service endpoints, never routed by the gateway. Needs docker-compose.override.yml (ports 8081-8082)."
     },
     {
       "name": "health",
@@ -1267,10 +1068,6 @@
   "variable": [
     {
       "key": "token",
-      "value": ""
-    },
-    {
-      "key": "userId",
       "value": ""
     },
     {
