@@ -2,105 +2,145 @@
 !pragma layout smetana
 !include _style.puml
 hide circle
-hide empty members
 left to right direction
-title auction-service — diagrama de clase\n<size:11>DRAFT — responsabil: K</size>
+skinparam ClassHeaderBackgroundColor #dbe7f3
+title auction-service: clasele aplicației, pe module (auction: K, bid: M, live: R, client: K și M)\n<size:11>entitățile Auction, AuctionPhoto și Bid sunt în diagrama modelului de domeniu</size>
 
-package "service" {
-  class AuctionService {
-    + create(sellerId : long, req : CreateAuctionRequest) : AuctionDetails
+package "auction" {
+  class AuctionController {
+    + create(seller : String, req : CreateAuctionRequest) : ResponseEntity<AuctionDetails>
     + list(status : AuctionStatus, pageable : Pageable) : PagedModel<AuctionSummary>
     + details(id : long) : AuctionDetails
+    + mine(seller : String, pageable : Pageable) : PagedModel<AuctionSummary>
+    + uploadPhotos(id : long, seller : String, files : List<MultipartFile>) : PhotoUrls
+    + photo(filename : String) : ResponseEntity<Resource>
+  }
+  class AuctionService {
+    - clock : Clock
+    + create(seller : String, req : CreateAuctionRequest) : AuctionDetails
+    + list(status : AuctionStatus, pageable : Pageable) : PagedModel<AuctionSummary>
+    + details(id : long) : AuctionDetails
+    + mine(seller : String, pageable : Pageable) : PagedModel<AuctionSummary>
   }
   class PhotoService {
-    + upload(auctionId : long, sellerId : long, files : List<MultipartFile>) : PhotoUrls
+    - uploadDir : Path
+    + upload(auctionId : long, seller : String, files : List<MultipartFile>) : PhotoUrls
     + load(filename : String) : Resource
   }
-  class BidPlacementService {
-    + bidPlaced(auctionId : long, req : BidPlacedRequest) : BidPlacedResponse
-  }
   class AuctionLifecycleJob {
+    - clock : Clock
     + tick() : void
     - startDueAuctions(now : Instant) : void
     - endDueAuctions(now : Instant) : void
-    - retryPendingSettlements() : void
+    - settlePending() : void
+  }
+  interface AuctionRepository <<interface>> {
+    + findForUpdate(id : Long) : Optional<Auction>
+    + findDueToStart(now : Instant) : List<Auction>
+    + findDueToEnd(now : Instant) : List<Auction>
+  }
+  class AuctionStartedEvent <<record>> {
+    + auctionId : Long
+    + startTime : Instant
+    + endTime : Instant
+  }
+  class AuctionEndedEvent <<record>> {
+    + auctionId : Long
+    + title : String
+    + sellerUsername : String
+    + winnerUsername : String
+    + finalPrice : Long
+  }
+}
+
+package "bid" {
+  class BidController {
+    + placeBid(bidder : String, req : PlaceBidRequest) : ResponseEntity<BidPlacedResponse>
+    + history(auctionId : long, pageable : Pageable) : PagedModel<BidHistoryItem>
+    + mine(bidder : String, pageable : Pageable) : PagedModel<MyBidItem>
+  }
+  class BidService {
+    - clock : Clock
+    + placeBid(bidder : String, req : PlaceBidRequest) : BidPlacedResponse
+    + history(auctionId : long, pageable : Pageable) : PagedModel<BidHistoryItem>
+    + mine(bidder : String, pageable : Pageable) : PagedModel<MyBidItem>
+  }
+  interface BidRepository <<interface>> {
+    + findByAuctionId(auctionId : Long, pageable : Pageable) : Page<Bid>
+    + findByBidderUsername(bidder : String, pageable : Pageable) : Page<Bid>
+  }
+  class BidPlacedEvent <<record>> {
+    + auctionId : Long
+    + bidId : Long
+    + amount : long
+    + bidderUsername : String
+    + bidCount : int
+    + endTime : Instant
+    + extended : boolean
+    + previousLeader : String
+    + previousAmount : Long
   }
 }
 
 package "client" {
-  interface WalletClient {
+  interface WalletClient <<interface>> {
+    + reserve(username : String, auctionId : long, amount : long) : void
+    + release(username : String, auctionId : long) : void
     + settle(req : SettlementRequest) : SettlementResult
   }
-  interface NotificationClient {
-    + publish(event : EventEnvelope) : void
+  class HttpWalletClient {
+    - restClient : RestClient
+    + reserve(username : String, auctionId : long, amount : long) : void
+    + release(username : String, auctionId : long) : void
+    + settle(req : SettlementRequest) : SettlementResult
   }
-  class HttpWalletClient
-  class StubWalletClient <<profil stub>>
-  class HttpNotificationClient
-  class StubNotificationClient <<profil stub>>
-}
-
-package "entity" {
-  class Item {
-    - id : Long
-    - sellerId : Long
-    - title : String
-    - description : String
-    - createdAt : Instant
-  }
-  class ItemPhoto {
-    - id : Long
-    - filename : String
-    - position : int
-  }
-  class Auction {
-    - id : Long
-    - sellerId : Long
-    - startingPrice : long
-    - minIncrement : long
-    - currentPrice : long
-    - highestBidderId : Long
-    - bidCount : int
-    - startTime : Instant
-    - endTime : Instant
-    - originalEndTime : Instant
-    - extensionCount : int
-    - status : AuctionStatus
-    - winnerId : Long
-    - finalPrice : Long
-    - settlementStatus : SettlementStatus
-    - version : long
-    - createdAt : Instant
-    + applyBid(amount : long, bidderId : long, bidAt : Instant) : boolean
-    + start() : void
-    + end() : void
-  }
-  enum AuctionStatus {
-    SCHEDULED
-    ACTIVE
-    ENDED
-  }
-  enum SettlementStatus {
-    NONE
-    PENDING
-    DONE
+  class StubWalletClient <<profil stub>> {
+    - balances : Map<String, Long>
+    + reserve(username : String, auctionId : long, amount : long) : void
+    + release(username : String, auctionId : long) : void
+    + settle(req : SettlementRequest) : SettlementResult
   }
 }
 
-AuctionLifecycleJob ..> WalletClient
-AuctionLifecycleJob ..> NotificationClient
-AuctionLifecycleJob ..> Auction
-BidPlacementService ..> Auction
-AuctionService ..> Auction
-PhotoService ..> ItemPhoto
+package "live" {
+  class WebSocketConfig {
+    + registerStompEndpoints(registry : StompEndpointRegistry) : void
+    + configureMessageBroker(registry : MessageBrokerRegistry) : void
+    + configureClientInboundChannel(registration : ChannelRegistration) : void
+  }
+  class JwtChannelInterceptor {
+    - jwtDecoder : JwtDecoder
+    + preSend(message : Message<?>, channel : MessageChannel) : Message<?>
+  }
+  class LiveEventPublisher {
+    - messaging : SimpMessagingTemplate
+    - clock : Clock
+    + onAuctionStarted(event : AuctionStartedEvent) : void
+    + onBidPlaced(event : BidPlacedEvent) : void
+    + onAuctionEnded(event : AuctionEndedEvent) : void
+  }
+}
+
+AuctionController --> "1" AuctionService
+AuctionController --> "1" PhotoService
+AuctionService --> "1" AuctionRepository
+PhotoService --> "1" AuctionRepository
+AuctionLifecycleJob --> "1" AuctionRepository
+AuctionLifecycleJob --> "1" WalletClient
+AuctionLifecycleJob ..> AuctionStartedEvent : <<publică>>
+AuctionLifecycleJob ..> AuctionEndedEvent : <<publică>>
+
+BidController --> "1" BidService
+BidService --> "1" AuctionRepository : lock pe licitație
+BidService --> "1" BidRepository
+BidService --> "1" WalletClient
+BidService ..> BidPlacedEvent : <<publică>>
 
 HttpWalletClient ..|> WalletClient
 StubWalletClient ..|> WalletClient
-HttpNotificationClient ..|> NotificationClient
-StubNotificationClient ..|> NotificationClient
 
-Auction "1" --> "1" Item : obiect licitat
-Item "1" *-- "0..5" ItemPhoto : fotografii
-Auction --> "1" AuctionStatus
-Auction --> "1" SettlementStatus
+WebSocketConfig --> "1" JwtChannelInterceptor
+LiveEventPublisher ..> AuctionStartedEvent : <<ascultă>>
+LiveEventPublisher ..> BidPlacedEvent : <<ascultă>>
+LiveEventPublisher ..> AuctionEndedEvent : <<ascultă>>
 @enduml
