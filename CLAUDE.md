@@ -158,13 +158,13 @@ Actualizat 2026-12-07, prima zi din sprintul S3 (07.12–20.12).
   - diagramele de clase și use case după Lecția 1, slide 8–11;
   - diagrama bazei de date;
   - `users`/`authorities` după Lecția 4, slide 17.
-- **Remedierea** e pe ramura locală `chore/simplify-architecture` (din `d/user-gateway`, nepublicată):
+- **Remedierea** e în PR-ul #156 (`chore/simplify-architecture` → `develop`, CI verde, nemergeuit încă):
   - ADR-005 + contractele v2 (`b5765b0`);
   - diagramele refăcute (`eb49ac8`);
   - Raportul scurtat la 8 capitole / 40 de pagini (`703bbd8`);
   - codul și infrastructura pe 2 servicii (`8dae69f`);
   - ghidurile, backlog-ul și Carta pentru S3–S4 (`b55a5ed`);
-  - `scripts/github/sync_issues.py` (`71b2140`); dry-run-ul: 2 etichete noi, 61 de issues create, 19 povești US actualizate, 110 sarcini vechi închise ca „not planned”, milestone-urile S0–S2 închise.
+  - `scripts/github/sync_issues.py` (`71b2140`), aplicat pe 07.12: 61 de issues create, 19 povești US actualizate, 110 sarcini vechi închise ca „not planned”, milestone-urile S0–S2 închise; toate cele 80 de issues deschise (S3: 46, S4: 34) au responsabil.
 
   Verificat pe 07.12 într-un worktree curat:
   - `./mvnw verify` e verde în toate trei serviciile, inclusiv `MySqlSchemaTests` pe MySQL 8.4;
@@ -173,7 +173,7 @@ Actualizat 2026-12-07, prima zi din sprintul S3 (07.12–20.12).
 
   PDF-ul Raportului nu a fost verificat vizual.
 - **Rămâne:**
-  - push + PR spre `develop`, apoi `sync_issues.py --apply --pr <N>` și `assign-issues.sh` (după aprobarea lui David);
+  - merge-ul PR-ului #156;
   - pe calculatorul lui David rulează încă stack-ul vechi cu 5 servicii (pornește singur cu Docker Desktop): după merge, `docker compose down -v`, apoi `docker compose up -d --build`;
   - retrimiterea Raportului și mesajul pentru echipă.
 - **D-S3-02 (fostul D-S1-01), scris de David:** `Role.java`, `TransactionType.java` și `User.java` sunt necomise. `User` trebuie adaptat noii scheme: `@Id String username`, `password`, `enabled` și rolurile din `authorities` (`@ElementCollection`, valorile `ROLE_USER`/`ROLE_ADMIN`). Pașii sunt în `docs/team/D.md` §6–7.
