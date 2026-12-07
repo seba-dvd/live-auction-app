@@ -1,43 +1,23 @@
-<!-- Responsabil: A (Product Owner). Versiunea 2 (07.12.2026): scurtată după observațiile coordonatorului. -->
+<!-- Responsabil: A (Product Owner). Versiunea 3 (07.12.2026): scurtată la 8–12 pagini. -->
 
 # Descrierea aplicației
 
-**Live Auction App** este o platformă web de licitații în timp real, în care toate plățile se fac cu **monede virtuale**. Orice utilizator înregistrat poate vinde obiecte prin licitație și poate licita la licitațiile altora. Toți cei care urmăresc o licitație văd instantaneu fiecare ofertă nouă și cronometrul, fără să reîncarce pagina.
+**Live Auction App** este o platformă web de licitații în timp real, în care plățile se fac cu **monede virtuale**. Un utilizator nou primește 1000 de monede, poate vinde obiecte prin licitație și poate licita la licitațiile altora. Cei care urmăresc o licitație văd instantaneu ofertele noi și cronometrul, fără să reîncarce pagina.
 
-**De ce această temă:** pe lângă cerințele disciplinei, o licitație live ridică probleme tehnice reale:
-- **concurența:** mai mulți utilizatori licitează în aceeași secundă, dar o singură ofertă poate deveni lider;
-- **corectitudinea banilor:** nicio ofertă acceptată nu depășește fondurile disponibile, iar decontarea se face o singură dată;
-- **timpul:** o ofertă din ultimele 30 de secunde prelungește licitația (anti-sniping), iar cronometrele urmează ceasul serverului.
-
-## Funcționalități
-
-Prioritățile folosesc metoda MoSCoW: **Must** (necesară), **Should** (importantă) și **Could** (dacă rămâne timp). Poveștile utilizator complete, cu criteriile de acceptanță, sunt în backlog-ul produsului.
-
-Tabelul: Funcționalitățile aplicației
-
-| Funcționalitate | Descriere | Prioritate |
-|---|---|---|
-| Înregistrare și autentificare | cont nou cu 1000 de monede bonus; autentificare cu username și parolă | Must |
-| Portofel | sold, sumă rezervată, sumă disponibilă și istoricul tranzacțiilor | Must |
-| Creare și răsfoire licitații | titlu, descriere, preț de pornire, increment minim, început și sfârșit; liste după stare | Must |
-| Licitare live | ofertă minimă calculată automat; prețul, istoricul și cronometrul se actualizează instantaneu | Must |
-| Rezervarea fondurilor | oferta rezervă suma, iar depășirea o eliberează | Must |
-| Anti-sniping | o ofertă în ultimele 30 de secunde prelungește licitația cu 30 de secunde | Must |
-| Închidere automată | câștigătorul plătește, vânzătorul încasează, celelalte rezervări se eliberează | Must |
-| Fotografii | până la 5 fotografii per licitație | Should |
-| Notificări private | „Ai fost depășit”, „Ai câștigat”, „Licitația ta s-a vândut” | Should |
-| Liste personale, alimentare demo | licitațiile și ofertele mele; alimentarea portofelului pentru testare | Should |
-| Profil, căutare | editarea profilului, căutarea după titlu | Could |
-
-## Cerințele disciplinei
+Funcționalitățile principale sunt:
+- înregistrarea și autentificarea cu username și parolă;
+- portofelul, cu sold, sumă rezervată și istoricul tranzacțiilor;
+- crearea și răsfoirea licitațiilor, cu până la cinci fotografii;
+- licitarea live: oferta rezervă suma în portofel, iar depășirea o eliberează;
+- anti-sniping: o ofertă din ultimele 30 de secunde prelungește licitația cu 30 de secunde;
+- închiderea automată: câștigătorul plătește, iar vânzătorul încasează.
 
 Tabelul: Cerințele disciplinei și modul în care sunt acoperite
 
-| Cerință | Soluție | Capitol |
-|---|---|---|
-| Cel puțin două microservicii Spring Boot | user-service și auction-service, în spatele unui api-gateway | 4 |
-| Comunicare REST între microservicii | auction-service apelează user-service pentru rezervarea și decontarea fondurilor | 4 |
-| Bază de date SQL | MySQL 8.4, câte o schemă per serviciu; conturile în tabelele Spring Security `users` și `authorities` | 7 |
-| Docker, Docker Compose, cloud | o imagine Docker per componentă, Docker Compose cu cinci containere, implementare în cloud | 4 |
-| Testare cu Postman sau front-end | colecție Postman cu aserțiuni și front-end React | 4 |
-| Metodologie, roluri, diagrame | Scrum; cinci roluri; diagramele cazurilor de utilizare, de clase și ale bazei de date | 2, 3, 5–7 |
+| Cerință | Soluție |
+|---|---|
+| Minimum două microservicii Spring Boot, comunicare REST | user-service și auction-service, în spatele unui api-gateway |
+| Bază de date SQL | MySQL 8.4, câte o schemă pentru fiecare serviciu |
+| Docker, Docker Compose, cloud | o imagine Docker per componentă, cinci containere, o mașină virtuală în cloud |
+| Testare | colecție Postman și front-end React |
+| Metodologie, roluri, diagrame | capitolele 2, 3, 5, 6 și 7 |

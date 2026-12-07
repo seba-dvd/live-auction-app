@@ -161,7 +161,7 @@ Actualizat 2026-12-07, prima zi din sprintul S3 (07.12–20.12).
 - **Remedierea** e în PR-ul #156 (`chore/simplify-architecture` → `develop`, CI verde, nemergeuit încă):
   - ADR-005 + contractele v2 (`b5765b0`);
   - diagramele refăcute (`eb49ac8`);
-  - Raportul scurtat la 8 capitole / 40 de pagini (`703bbd8`);
+  - Raportul scurtat la 8 capitole / 40 de pagini (`703bbd8`), apoi, la cererea lui David, la **11 pagini** (maximum 12), pe ramura `docs/raport-scurt`;
   - codul și infrastructura pe 2 servicii (`8dae69f`);
   - ghidurile, backlog-ul și Carta pentru S3–S4 (`b55a5ed`);
   - `scripts/github/sync_issues.py` (`71b2140`), aplicat pe 07.12: 61 de issues create, 19 povești US actualizate, 110 sarcini vechi închise ca „not planned”, milestone-urile S0–S2 închise; toate cele 80 de issues deschise (S3: 46, S4: 34) au responsabil.

@@ -1,95 +1,21 @@
-<!-- Responsabil: M (Technical Lead). Cerința (d): modelarea arhitecturii; comasează fostele capitole 4, 8 și 9. Surse: docs/architecture.md, docs/decisions/. Versiunea 2 (07.12.2026). -->
+<!-- Responsabil: M (Technical Lead). Sursa detaliată: docs/architecture.md. Versiunea 3 (07.12.2026): scurtată la 8–12 pagini. -->
 
 # Arhitectura sistemului
 
-## Componentele sistemului
-
-Aplicația are o **arhitectură cu microservicii** [3], [4]: două servicii Spring Boot, fiecare cu baza lui de date, în spatele unui **API gateway** [5], care este punctul unic de intrare pentru front-end. Disciplina cere cel puțin două microservicii, așa că ofertele și notificările în timp real, care lucrează direct pe datele licitației, sunt module ale auction-service, nu servicii separate.
+Aplicația are o **arhitectură cu microservicii** [3]: două servicii Spring Boot, fiecare cu schema lui de bază de date, în spatele unui **API gateway**, punctul unic de intrare pentru front-end. Ofertele și notificările în timp real lucrează direct pe datele licitației, de aceea sunt module ale auction-service, nu servicii separate.
 
 ![Diagrama de componente a sistemului](../../diagrams/png/component.png)
 
-Tabelul: Componentele sistemului
+- **api-gateway** (Spring Cloud Gateway) rutează cererile, validează tokenul JWT și transmite identitatea utilizatorului în header-ul `X-User-Name`.
+- **user-service** gestionează conturile, autentificarea, portofelul și decontările (schema `user_db`).
+- **auction-service** (schema `auction_db`) are patru module: `auction` (licitații, fotografii și jobul care pornește și închide licitațiile), `bid` (plasarea ofertelor), `live` (WebSocket) și `client` (apelurile către user-service).
 
-| Componentă | Port | Responsabilitate | Date |
-|---|---|---|---|
-| frontend (React, servit de nginx) | 3000 | interfața web, conexiunea WebSocket, cronometrele | — |
-| api-gateway (Spring Cloud Gateway) | 8080 | rutare, validarea JWT, propagarea identității, CORS | — |
-| user-service | 8081 | conturi și roluri, autentificare, portofel, rezervări, decontări | `user_db` |
-| auction-service | 8082 | modulele `auction` (licitații, fotografii, planificator), `bid` (oferte), `live` (timp real) și `client` (apelurile către user-service) | `auction_db` |
-| MySQL 8.4 | 3306 | o instanță, două scheme, câte un utilizator per serviciu | — |
+**Comunicarea.** Front-end-ul apelează serviciile prin gateway, cu REST/JSON. auction-service apelează user-service prin REST intern, protejat cu o cheie secretă (`X-Internal-Key`), ca să rezerve și să deconteze fonduri; căile `/internal/**` nu sunt expuse prin gateway. Evenimentele în timp real pleacă după commit prin STOMP peste WebSocket [6], pe topicul licitației sau în coada privată a unui utilizator.
 
-## Comunicarea între componente
+**Plasarea unei oferte.** Modulul `bid` execută oferta într-o singură tranzacție, cu un lock pesimist (`SELECT … FOR UPDATE`) pe rândul licitației [7], deci ofertele simultane se execută una după alta. Pașii sunt: verifică licitația și suma minimă, rezervă fondurile în user-service, actualizează prețul și liderul, aplică anti-sniping și eliberează rezervarea fostului lider. Notificările pleacă doar după commit, ca să nu anunțe o ofertă anulată.
 
-- **Front-end → gateway → servicii:** REST/JSON. Gateway-ul trimite `/api/auth`, `/api/users` și `/api/wallet` la user-service, iar `/api/auctions`, `/api/bids` și `/ws` la auction-service.
-- **auction-service → user-service:** REST pe rețeaua internă, cu header-ul `X-Internal-Key`, care conține o cheie secretă. Căile `/internal/**` nu au rută în gateway, deci nu sunt accesibile din exterior.
-- **Timp real:** modulele `auction` și `bid` publică evenimente Spring, pe care modulul `live` le preia după commit și le trimite prin STOMP peste WebSocket [6]: pe topicul public al licitației (`/topic/auctions/{id}`) sau în coada privată a unui utilizator (`/user/queue/notifications`).
+**Securitatea.** Conturile folosesc tabelele Spring Security `users` și `authorities` (capitolul 7). La autentificare, `JdbcUserDetailsManager` [4] citește utilizatorul și rolurile lui, iar parola se verifică cu BCrypt. user-service emite apoi un JSON Web Token [5] semnat HS256, valabil 60 de minute. Gateway-ul validează tokenul, șterge header-ele de identitate trimise de client și adaugă `X-User-Name`, deci nimeni nu se poate da drept alt utilizator.
 
-Tabelul: API-ul intern al user-service
+**Infrastructura și testarea.** Fiecare componentă are o imagine Docker, iar Docker Compose pornește cinci containere: MySQL, user-service, auction-service, api-gateway și front-end. GitHub Actions compilează și testează codul la fiecare push, iar în sprintul S4 aplicația rulează pe o mașină virtuală în cloud. Testarea folosește teste unitare, teste pe MySQL real cu Testcontainers, colecția Postman și front-end-ul.
 
-| Endpoint | Apelat de | Scop |
-|---|---|---|
-| `PUT /internal/wallet/reservations` | modulul `bid` | rezervă suma ofertei în portofelul licitantului |
-| `DELETE /internal/wallet/reservations` | modulul `bid` | eliberează rezervarea fostului lider |
-| `POST /internal/wallet/settlements` | modulul `auction` | decontează o licitație încheiată, o singură dată (idempotent) |
-
-## Plasarea unei oferte
-
-Plasarea unei oferte este fluxul cel mai sensibil: mai mulți utilizatori pot licita simultan, iar oferta mută bani în celălalt serviciu. Modulul `bid` o execută într-o singură tranzacție, ținând un **lock pesimist** pe rândul licitației [7].
-
-![Diagrama de secvență pentru plasarea unei oferte](../../diagrams/png/sequence-place-bid.png)
-
-1. **Lock:** `SELECT … FOR UPDATE` pe rândul din `auctions`; ofertele simultane la aceeași licitație se execută una după alta.
-2. **Verificări:** licitația trebuie să fie activă (altfel 409), licitantul nu poate fi vânzătorul (403), iar suma trebuie să fie cel puțin prețul de pornire, la prima ofertă, sau prețul curent plus incrementul minim (altfel 400).
-3. **Rezervarea fondurilor** prin `WalletClient`; dacă fondurile nu ajung, oferta este respinsă (409).
-4. **Actualizarea licitației și salvarea ofertei.** Dacă au rămas mai puțin de 30 de secunde, sfârșitul licitației se mută cu 30 de secunde (anti-sniping).
-5. **Eliberarea rezervării fostului lider.**
-6. **După commit:** `BID_PLACED` pe topicul licitației și `OUTBID` în coada fostului lider.
-
-Notificările pleacă doar după commit, ca să nu anunțe o ofertă anulată. Alternativa, optimistic locking cu reîncercări, a fost respinsă, pentru că ar fi cerut compensarea rezervărilor la fiecare conflict.
-
-## Ciclul de viață al licitației
-
-O licitație trece prin stările `SCHEDULED`, `ACTIVE` și `ENDED`. Tranzițiile sunt făcute de un job din modulul `auction`, care rulează la fiecare secundă. Jobul blochează și el rândul licitației, deci o ofertă și închiderea nu se pot suprapune. La închidere, licitația devine întâi `ENDED`, cu decontarea `PENDING`. Apelul de decontare către user-service se face după commit, ca lock-ul să nu fie ținut pe durata unui apel HTTP. Dacă user-service nu răspunde, decontarea se reîncearcă la următorul tick; fiind idempotentă, nu poate fi aplicată de două ori.
-
-![Diagrama de stări a unei licitații](../../diagrams/png/state-auction.png)
-
-## Securitate
-
-**Conturile și rolurile** folosesc schema JDBC standard din Spring Security [8], adică tabelele `users` și `authorities` (capitolul 7). La autentificare, `JdbcUserDetailsManager` citește utilizatorul și rolurile lui, iar parola se compară cu hash-ul **BCrypt**. Dacă datele sunt corecte, user-service emite un **JSON Web Token** [9] semnat HS256, valabil 60 de minute, cu username-ul în `sub` și rolurile în `roles`.
-
-![Autentificarea și propagarea identității prin gateway](../../diagrams/png/sequence-login.png)
-
-- **Gateway-ul** validează tokenul pentru tot traficul HTTP; rutele protejate fără token valid primesc 401. Gateway-ul șterge header-ele de identitate trimise de client și adaugă `X-User-Name` din token, deci nimeni nu se poate da drept alt utilizator.
-- **Serviciile** au încredere în `X-User-Name` și nu parsează tokenul. Excepție face conexiunea WebSocket: auction-service validează tokenul trimis la conectarea STOMP, iar coada privată este disponibilă doar conexiunilor autentificate.
-- **Alte măsuri:** toate cererile sunt validate; fotografiile se acceptă doar ca jpeg, png sau webp de maximum 5 MB și se salvează sub nume aleatoare; secretele stau doar în variabile de mediu.
-
-## Infrastructură și testare
-
-- **Docker:** fiecare componentă are o imagine Docker, iar Docker Compose [10] pornește cele cinci containere (MySQL, user-service, auction-service, api-gateway, front-end), cu healthcheck-uri și ordine de pornire.
-- **Integrare continuă:** GitHub Actions compilează și testează componentele modificate la fiecare push.
-- **Cloud (S4):** imaginile se publică în GitHub Container Registry și rulează cu Docker Compose pe o mașină virtuală, cu doar porturile 80, 443 și 22 deschise.
-- **Testare:** teste unitare (JUnit, Mockito), teste pe MySQL real cu Testcontainers (inclusiv oferte paralele), colecția Postman rulată automat cu Newman și scenariul de demonstrație din front-end.
-
-## Decizii și tehnologii
-
-Tabelul: Deciziile de arhitectură și alternativele respinse
-
-| Decizie | Alternativă respinsă | Motiv |
-|---|---|---|
-| Două microservicii, cu module în auction-service (ADR-005) | patru servicii în spatele gateway-ului | disciplina cere minimum două; ofertele și notificările lucrează pe datele licitației |
-| Tabelele Spring Security `users` și `authorities` (ADR-005) | tabel propriu, cu o coloană `role` | modelul din curs; autentificarea nu cere cod SQL propriu |
-| Lock pesimist pe rândul licitației (ADR-001) | `@Version` și reîncercare | ordine strictă a ofertelor, fără compensări |
-| Validarea JWT doar în gateway (ADR-002) | validarea în fiecare serviciu | un singur loc pentru securitate |
-| O schemă per serviciu, pe o instanță MySQL (ADR-004) | o schemă comună | izolare între servicii, cu resurse puține |
-| Evenimente Spring pentru timp real | broker de mesaje (RabbitMQ) | evenimentele se produc și se trimit în același serviciu |
-
-Tabelul: Tehnologiile folosite
-
-| Domeniu | Tehnologie | Versiune |
-|---|---|---|
-| Backend | Java; Spring Boot (Web MVC, Data JPA, Security, WebSocket) | 21; 4.1.2 |
-| Gateway | Spring Cloud Gateway Server WebFlux | Spring Cloud 2025.1.4 |
-| Persistență | MySQL, Hibernate ORM, Flyway | 8.4, 7.4, 12 |
-| Front-end | React, TypeScript, Vite, STOMP.js | 19, 7.0, 8, 7.5 |
-| Containere și CI/CD | Docker, Docker Compose, nginx, GitHub Actions | Compose v2, nginx 1.30 |
-| Testare | JUnit, Mockito, Testcontainers, Postman / Newman | JUnit 6, Testcontainers 2 |
+**Tehnologii:** Java 21, Spring Boot 4.1, Spring Cloud Gateway, MySQL 8.4 cu Flyway, React 19 cu TypeScript, Docker Compose și GitHub Actions.
