@@ -12,7 +12,8 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-REPO_BLOB = "https://github.com/seba-dvd/live-auction-app/blob/main/"
+# develop, not main: the team works from develop, and main only gets the guides at each release.
+REPO_BLOB = "https://github.com/seba-dvd/live-auction-app/blob/develop/"
 MILESTONES = {
     "S0": "S0 Setup",
     "S1": "S1 Design & fundații",
