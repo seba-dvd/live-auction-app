@@ -163,13 +163,18 @@ Actualizat 2026-12-07, prima zi din sprintul S3 (07.12–20.12).
   - diagramele refăcute (`eb49ac8`);
   - Raportul scurtat la 8 capitole / 40 de pagini (`703bbd8`);
   - codul și infrastructura pe 2 servicii (`8dae69f`);
-  - ghidurile, backlog-ul și Carta pentru S3–S4.
+  - ghidurile, backlog-ul și Carta pentru S3–S4 (`b55a5ed`);
+  - `scripts/github/sync_issues.py` (`71b2140`); dry-run-ul: 2 etichete noi, 61 de issues create, 19 povești US actualizate, 110 sarcini vechi închise ca „not planned”, milestone-urile S0–S2 închise.
+
+  Verificat pe 07.12 într-un worktree curat:
+  - `./mvnw verify` e verde în toate trei serviciile, inclusiv `MySqlSchemaTests` pe MySQL 8.4;
+  - stack-ul nou pornește cu toate containerele `healthy`, iar Flyway aplică ambele V1;
+  - gateway-ul rutează `/api/*` și `/ws` (101 pentru origini `localhost`, 403 pentru altele).
 
   PDF-ul Raportului nu a fost verificat vizual.
 - **Rămâne:**
-  - sincronizarea issues (`scripts/github/sync_issues.py`: întâi dry-run, apoi aprobarea lui David);
-  - verificarea în Docker (`docker compose down -v && docker compose up -d --build`);
-  - push + PR spre `develop`;
+  - push + PR spre `develop`, apoi `sync_issues.py --apply --pr <N>` și `assign-issues.sh` (după aprobarea lui David);
+  - pe calculatorul lui David rulează încă stack-ul vechi cu 5 servicii (pornește singur cu Docker Desktop): după merge, `docker compose down -v`, apoi `docker compose up -d --build`;
   - retrimiterea Raportului și mesajul pentru echipă.
 - **D-S3-02 (fostul D-S1-01), scris de David:** `Role.java`, `TransactionType.java` și `User.java` sunt necomise. `User` trebuie adaptat noii scheme: `@Id String username`, `password`, `enabled` și rolurile din `authorities` (`@ElementCollection`, valorile `ROLE_USER`/`ROLE_ADMIN`). Pașii sunt în `docs/team/D.md` §6–7.
 - **Mediul:** Docker merge, dar Spring Boot Extension Pack pentru VS Code nu e instalat încă.
