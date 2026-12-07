@@ -127,6 +127,7 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 - 2026-11-26 — David lucrează în **VS Code** (Extension Pack for Java, JDK 21) și prezintă la final în **IntelliJ**; instrucțiunile de rulare se dau pentru VS Code (David).
 - 2026-11-26 — Raportul cap. 9–10 descrie securitatea ca „proiectată” și are tabele de stadiu datate 26.11 (David).
 - 2026-12-02 — termenul Raportului a fost amânat de coordonator pentru **02.12 seara**; colegii își revizuiesc capitolele până la **20:00**, D asamblează până la 22:00. Instrucțiunile: `docs/raport-tehnic/GHID-REVIZUIRE.md` + comentarii în #42, #64, #85, #105 (David).
+- 2026-12-07 — **excepție** de la regula din 26.11: la cererea lui David, asistentul a scris entitățile `User`, `Authority`, `UserProfile` și enum-ul `Role` din D-S3-02; restul sarcinii (`Wallet`, `WalletTransaction`, repository-urile) și sarcinile următoare le scrie tot David (David).
 - 2026-12-07 — după observațiile coordonatorului la Raportul Tehnic, arhitectura devine **api-gateway + user-service + auction-service**: ofertele sunt modulul `bid` (M), iar notificările live modulul `live` (R), ambele în auction-service. Conturile stau în `users` + `authorities`, exact ca în Lecția 4, slide 17, iar `username` e identitatea peste tot. `V1__init.sql` s-a rescris o dată (toți rulează `docker compose down -v`). Raportul s-a scurtat la 8 capitole și se retrimite; ghidurile și issues s-au refăcut pentru S3–S4 ([ADR-005](docs/decisions/ADR-005-arhitectura-simplificata.md)) (David).
 
 ## Capcane cunoscute
@@ -176,10 +177,9 @@ Actualizat 2026-12-07, prima zi din sprintul S3 (07.12–20.12).
   - `users(username, password, enabled)` și `authorities(username, authority)` sunt exact ca în Lecția 4, slide 17; profilul e în `user_profiles` (1:1). `V1__init.sql` din user-service e rescris din nou.
   - Issues #158 (D-S3-02) și #159 (D-S3-03) sunt actualizate. PDF-ul a fost verificat vizual.
 - **Rămâne:**
-  - merge-ul PR-ului #218;
   - pe calculatorul lui David rulează încă stack-ul vechi cu 5 servicii (pornește singur cu Docker Desktop): după merge, `docker compose down -v`, apoi `docker compose up -d --build`;
   - retrimiterea Raportului și mesajul pentru echipă.
-- **D-S3-02 (fostul D-S1-01), scris de David:** `Role.java`, `TransactionType.java` și `User.java` sunt necomise. `User` trebuie adaptat noii scheme: `@Id String username`, `password`, `enabled` și rolurile din `authorities` (`@ElementCollection`, valorile `ROLE_USER`/`ROLE_ADMIN`); email-ul, numele afișat și data creării trec în `UserProfile` (tabelul `user_profiles`). Pașii sunt în `docs/team/D.md` §6–7.
+- **D-S3-02 (fostul D-S1-01):** `User` (users + `authorities` ca `@ElementCollection` de `Authority`), `UserProfile` (`@MapsId` pe username) și `Role` (cu `authority()` → `ROLE_USER`/`ROLE_ADMIN`) sunt scrise de asistent, **necomise**, pe `develop`, alături de `TransactionType.java` al lui David. Verificate pe 07.12: `./mvnw verify` verde, o probă salvare + citire pe MySQL 8.4 (în tranzacție anulată) trece, iar user-service pornește healthy în Compose cu `ddl-auto: validate`. Rămân `Wallet`, `WalletTransaction` și repository-urile (`docs/team/D.md` §6–7); David mută fișierele pe `d/user-gateway` și le comite acolo.
 - **Mediul:** Docker merge, dar Spring Boot Extension Pack pentru VS Code nu e instalat încă.
 - **Ramurile colegilor:** `m/bidding`, `k/auction`, `a/frontend` și `r/devops` n-au lucru peste schelet, deci simplificarea nu strică munca nimănui. Tag-urile `v0.x` nu există.
 - **Rămase deschise:** board-ul GitHub Project (cere `gh auth refresh -s project`).
