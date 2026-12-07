@@ -158,10 +158,10 @@ Actualizat 2026-12-07, prima zi din sprintul S3 (07.12–20.12).
   - diagramele de clase și use case după Lecția 1, slide 8–11;
   - diagrama bazei de date;
   - `users`/`authorities` după Lecția 4, slide 17.
-- **Remedierea** e în PR-ul #156 (`chore/simplify-architecture` → `develop`, CI verde, nemergeuit încă):
+- **Remedierea** e în `develop` (PR #156, merge-uit pe 07.12):
   - ADR-005 + contractele v2 (`b5765b0`);
   - diagramele refăcute (`eb49ac8`);
-  - Raportul scurtat la 8 capitole / 40 de pagini (`703bbd8`), apoi, la cererea lui David, la **9 pagini** (maximum 12), cu exact cele 4 părți cerute la curs (modelul de dezvoltare, roluri, baza de date, arhitectura = diagrama de clase + use case), pe ramura `docs/raport-scurt`;
+  - Raportul scurtat la 8 capitole / 40 de pagini (`703bbd8`);
   - codul și infrastructura pe 2 servicii (`8dae69f`);
   - ghidurile, backlog-ul și Carta pentru S3–S4 (`b55a5ed`);
   - `scripts/github/sync_issues.py` (`71b2140`), aplicat pe 07.12: 61 de issues create, 19 povești US actualizate, 110 sarcini vechi închise ca „not planned”, milestone-urile S0–S2 închise; toate cele 80 de issues deschise (S3: 46, S4: 34) au responsabil.
@@ -171,12 +171,15 @@ Actualizat 2026-12-07, prima zi din sprintul S3 (07.12–20.12).
   - stack-ul nou pornește cu toate containerele `healthy`, iar Flyway aplică ambele V1;
   - gateway-ul rutează `/api/*` și `/ws` (101 pentru origini `localhost`, 403 pentru altele).
 
-  PDF-ul Raportului nu a fost verificat vizual.
+- **Raportul la 9 pagini** (maximum 12, la cererea lui David): PR #218 (`docs/raport-scurt` → `develop`), deschis pe 07.12.
+  - Conține exact cele 4 părți cerute la curs: modelul de dezvoltare, roluri, baza de date, arhitectura (diagrama de clase + use case).
+  - `users(username, password, enabled)` și `authorities(username, authority)` sunt exact ca în Lecția 4, slide 17; profilul e în `user_profiles` (1:1). `V1__init.sql` din user-service e rescris din nou.
+  - Issues #158 (D-S3-02) și #159 (D-S3-03) sunt actualizate. PDF-ul a fost verificat vizual.
 - **Rămâne:**
-  - merge-ul PR-ului #156;
+  - merge-ul PR-ului #218;
   - pe calculatorul lui David rulează încă stack-ul vechi cu 5 servicii (pornește singur cu Docker Desktop): după merge, `docker compose down -v`, apoi `docker compose up -d --build`;
   - retrimiterea Raportului și mesajul pentru echipă.
-- **D-S3-02 (fostul D-S1-01), scris de David:** `Role.java`, `TransactionType.java` și `User.java` sunt necomise. `User` trebuie adaptat noii scheme: `@Id String username`, `password`, `enabled` și rolurile din `authorities` (`@ElementCollection`, valorile `ROLE_USER`/`ROLE_ADMIN`). Pașii sunt în `docs/team/D.md` §6–7.
+- **D-S3-02 (fostul D-S1-01), scris de David:** `Role.java`, `TransactionType.java` și `User.java` sunt necomise. `User` trebuie adaptat noii scheme: `@Id String username`, `password`, `enabled` și rolurile din `authorities` (`@ElementCollection`, valorile `ROLE_USER`/`ROLE_ADMIN`); email-ul, numele afișat și data creării trec în `UserProfile` (tabelul `user_profiles`). Pașii sunt în `docs/team/D.md` §6–7.
 - **Mediul:** Docker merge, dar Spring Boot Extension Pack pentru VS Code nu e instalat încă.
 - **Ramurile colegilor:** `m/bidding`, `k/auction`, `a/frontend` și `r/devops` n-au lucru peste schelet, deci simplificarea nu strică munca nimănui. Tag-urile `v0.x` nu există.
 - **Rămase deschise:** board-ul GitHub Project (cere `gh auth refresh -s project`).
