@@ -48,3 +48,23 @@
 **Decizii:** termenul nou e diseară (coordonator); termenul intern 20:00 (David).
 **Următorul pas:** D actualizează datele 30.11 / 26.11 din cap. 9–10, recitește rezumatul și abstractul, apoi asamblează Raportul după 20:00 și îl predă.
 **Conversație:** —
+
+## 2026-12-07 — Recuperare: sesiunea 29.10–05.11 (Docker, harta de lectură, fără aprobări)
+
+Intrare scrisă retroactiv, la închiderea unei conversații lungi începute pe 29.10.
+
+**Obiectiv:** Docker funcțional local, documentație mai ușor de parcurs, un flux de PR fără blocaje.
+**Făcut:**
+- Fișierele-socket blocate din `%LOCALAPPDATA%\Docker\run` → șterse prin WSL (`wsl -d docker-desktop -- rm -f /mnt/host/c/...`); procedura e acum în `docs/team/README.md`.
+- Review de PM al documentației → secțiunea „Ce citești și când” (~40 min lectură esențială) în `docs/team/README.md` (`6347730`).
+- Aprobarea obligatorie scoasă: GitHub 0 aprobări pe `main`/`develop`; `CONTRIBUTING.md`, ghidurile, Raportul cap. 2, Carta și `setup.sh` aliniate; Word/PDF regenerate (`cfe58e0`, PR #134 îmbinat pe 05.11).
+- Verificat azi: `required_approving_review_count` = 0 pe `develop`; 5 colaboratori pe repo.
+
+**A picat / abandonat:**
+- Pornirea Docker Desktop și verificarea completă `docker compose up` — oprite de David; ulterior (02.12) MySQL din Compose rula `healthy`.
+- Mutarea unor sarcini DevOps de la R la D — începută, apoi anulată complet la cererea lui David (fișiere și issues #97, #100, #108, #112 readuse la starea inițială).
+- `git reset` a picat cât timp Word ținea `.docx`-urile deschise → am așteptat terminarea procesului.
+
+**Decizii:** fără aprobare obligatorie pe PR-uri; R își păstrează sarcinile (David).
+**Următorul pas:** `git merge origin/develop` pe `d/user-gateway` (5 commit-uri în urmă), apoi David continuă `User.java` (D-S1-01).
+**Conversație:** sesiunea Claude Code `5046e4b6-e1de-42d6-9f75-269d5fcb5b98`

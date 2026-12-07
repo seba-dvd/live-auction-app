@@ -115,8 +115,11 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 | M | Mituleci Tudor | `TudorMituleci` |
 | K | Kubanda Andrei | `KubandaAndrei` |
 | A | Nicolescu Andreas | `AndreasNicolescu` |
-| R | Luncașu Răzvan | `adevaratulrazvanlrs` (dedus din singura invitație în așteptare; de confirmat cu David) |
+| R | Luncașu Răzvan | `adevaratulrazvanlrs` |
 
+- 2026-10-29 — `docs/team/README.md` are secțiunea „Ce citești și când” (lectură esențială ~40 min); `.md` e sursa, Word/PDF sunt copii; după 30.11 sursa adevărului pentru schemă e `docs/architecture.md` + `docs/database/README.md` (David, PR #134).
+- 2026-11-05 — **fără aprobare obligatorie** pe `main` și `develop` (`required_approving_review_count: 0`); PR-ul rămâne obligatoriu, force-push și ștergerea interzise; DoD = „PR-ul are CI-ul verde” (David, PR #134).
+- 2026-11 — mutarea unor sarcini DevOps de la R la D a fost **anulată** complet; R rămâne cu cele 20 de sarcini (David).
 - 2026-11-26 — numele membrilor în README, ghiduri, Cartă, Raport și pe copertele Word; CODEOWNERS activat; toate cele 131 de issues deschise asignate (D 28, M 20, K 23, A 40, R 20) (David).
 - 2026-11-26 — pe sarcinile notate ale lui D, **David scrie codul**, iar asistentul explică pe pași, cu fragmente parțiale, și face review. Documentația (Raport, ghiduri) o poate redacta asistentul (David).
 - 2026-11-26 — David lucrează în **VS Code** (Extension Pack for Java, JDK 21) și prezintă la final în **IntelliJ**; instrucțiunile de rulare se dau pentru VS Code (David).
@@ -128,23 +131,29 @@ bash tools/docgen/build.sh              # Markdown -> UNITBV-style .docx (+ PDF 
 - **Enum-uri JPA pe MySQL:** Hibernate 7 mapează `@Enumerated(EnumType.STRING)` implicit pe tipul MySQL `ENUM`, iar coloanele noastre sunt `VARCHAR(20)` → `ddl-auto: validate` pică. Se pune `@JdbcTypeCode(SqlTypes.VARCHAR)` pe câmp.
 - Testele din `user-service` rulează pe H2 cu `create-drop` și Flyway oprit (`application-test.yml`), deci `V1__init.sql` (CHECK-uri, unicități) nu e verificat în CI; `ddl-auto: validate` poate pica abia în Docker.
 - `user-service/src/main/resources/application.yml` are o valoare implicită publică pentru `JWT_SECRET`; un JAR pornit fără variabilă rulează cu ea.
-- `scripts/github/setup.sh` are `"required_status_checks": null`: CI-ul nu blochează merge-ul, deși `CONTRIBUTING.md` cere aprobare.
+- `scripts/github/setup.sh` are `"required_status_checks": null` și 0 aprobări: nimic nu blochează tehnic merge-ul; „CI verde” e doar regulă de echipă.
+- **Docker Desktop pe Windows:** fișierele-socket rămase în `%LOCALAPPDATA%\Docker\run` (reparse point AF_UNIX) nu se pot șterge din Windows (eroarea 1920); se șterg din WSL: `wsl -d docker-desktop -- rm -f /mnt/host/c/Users/<user>/AppData/Local/Docker/run/<fișier>`, apoi `wsl --terminate docker-desktop`.
+- **XAMPP ocupă portul 3306:** se pornește Compose cu `MYSQL_HOST_PORT=3307`, iar serviciile din IDE cu `DB_PORT=3307`.
+- **`tools/docgen/build.sh`:** Word (COM, `update_fields.ps1`) ține `.docx`-urile blocate cât rulează; `git reset`/checkout pe ele pică până se termină procesul (nu-l opri forțat).
+- Nu există `pom.xml` rădăcină: fiecare serviciu se construiește din folderul lui (`./mvnw`).
+- `scripts/github/create_issues.py` pică în consola Windows la caracterele cu diacritice (UTF-8); neremediat (ocolire probabilă, netestată: `PYTHONIOENCODING=utf-8`).
+- Docs pentru oameni despre Docker/porturi: `docs/team/README.md` (depanare).
 - Cap. 9 din Raportul Tehnic descrie modelul de securitate proiectat; tabelul „Stadiul implementării” (cap. 9) și „Stadiul la data predării” (cap. 10) trebuie actualizate când se termină D-S1-02…06. În cod, gateway-ul are încă `anyExchange().permitAll()`.
 
 - **Unelte locale:** hook-ul GateGuard cere, la prima modificare a fiecărui fișier și la comenzile Bash „distructive”, referințele, scopul și instrucțiunea citată; în PowerShell, `gh ... --jq '...'` se strică la ghilimele, deci `gh` cu `--jq` se rulează din Bash.
 
 ## Unde am rămas
 
-Actualizat 2026-12-02, în sprintul S2 (23.11–06.12).
+Actualizat 2026-12-07, prima zi din sprintul S3 (07.12–20.12).
 
-- **Raportul Tehnic se predă diseară (02.12).** Conținutul acoperă toate cerințele cursului (a)–(d). Colegii revizuiesc capitolele până la 20:00 (PR spre `develop` sau text în issue); D face apoi `git merge origin/develop`, `bash tools/docgen/build.sh raport`, verifică și predă.
-- **De făcut de D înainte de asamblare:** cap. 10, rândul S2 („Raportul Tehnic (30.11)”) → data nouă; tabelele de stadiu din cap. 9–10 datate 26.11 → 02.12; recitirea `95-rezumat.md` și `96-abstract.md` („proiectat” vs „implementat”); formatul cerut (.docx/.pdf) de confirmat cu coordonatorul.
-- `develop` e sincronizat cu `main` (PR #146, 02.12).
+- **Raportul Tehnic:** asamblat pe `d/user-gateway` (`7f580a8`) și intrat în `main` prin PR #151/#154 (03.12). Predarea la coordonator: de confirmat.
+- `develop` (`e2f1171`, 03.12) are în plus PR #155 (kitul de agenți Claude rămâne local); `main` e la `68e5b6b`.
+- Toți cei 5 membri sunt colaboratori pe GitHub (inclusiv `adevaratulrazvanlrs`).
 - **D-S1-01 (#5) în lucru, scris de David:** `Role` și `TransactionType` sunt gata și corecte. `User.java` e început, dar incomplet: lipsesc import-urile, câmpurile `email`, `passwordHash`, `displayName`, constructorul public, getterii și setterii `setEmail`/`setDisplayName` (fișierele nu sunt comise).
 - Docker merge (MySQL din Compose rulează `healthy`); Spring Boot Extension Pack pentru VS Code nu e instalat încă.
 - Ramurile `m/bidding`, `k/auction`, `a/frontend`, `r/devops` n-au lucru peste schelet. Tag-ul `v0.1.0` nu există.
 - **Următorul pas:** David termină `User.java` și cere review; apoi `Wallet`, `WalletTransaction`, cele 3 repository-uri, pornirea pe MySQL (`./mvnw spring-boot:run` din `user-service`), `./mvnw -B verify`, commit `feat(user): ...`.
-- **De confirmat:** username-ul GitHub al lui Răzvan.
+- **Rămase deschise:** board-ul GitHub Project (cere `gh auth refresh -s project`); tag-ul `v0.1.0`/`v0.2.0`; ramura locală `d/user-gateway` e în urma lui `develop` (de făcut `git merge origin/develop`).
 
 Istoricul sesiunilor: `docs/jurnal.md`.
 
