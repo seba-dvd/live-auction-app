@@ -1,65 +1,34 @@
-<!-- Responsabil: M (asamblează), cu input de la toți. Cerința (d) a disciplinei: diagrama de clase. Surse: docs/uml/class-*.puml. -->
+<!-- Responsabil: M (asamblează), cu input de la D și K. Cerința (d): diagrama de clase. Surse: docs/uml/class-*.puml. Versiunea 2 (07.12.2026). -->
 
 # Diagrama de clase
 
-## Convenții
+**Notația** este cea din curs [1]:
+- fiecare clasă are trei compartimente: numele, atributele (`- atribut : Tip`) și operațiile (`+ operație(param : Tip) : TipReturnat`);
+- vizibilitatea este `+` (public), `-` (privat) sau `#` (protejat);
+- relațiile folosite sunt asocierea (cu multiplicități și, unde contează, cu săgeata navigabilității), compoziția (romb plin), moștenirea (triunghi gol, linie continuă), realizarea unei interfețe (triunghi gol, linie punctată) și dependența (linie punctată cu săgeată și stereotip).
 
-Fiecare microserviciu are aceeași structură de pachete sub `ro.unitbv.liveauction.<serviciu>`:
-- **`entity`:** entitățile JPA;
-- **`repository`:** interfețele Spring Data;
-- **`service`:** logica de business, cu tranzacții;
-- **`controller`:** endpoint-urile REST;
-- **`dto`:** obiectele de transfer, ca înregistrări Java (`record`);
-- **`client`:** clienții către alte servicii;
-- **`config`** și **`exception`**.
+**Două niveluri, fără repetări:** modelul de domeniu arată entitățile ambelor servicii, iar diagramele pe servicii arată clasele aplicației (controllere, servicii, repository-uri, configurație), fără să repete entitățile.
 
-**Ce arată diagramele:** pentru lizibilitate, diagramele prezintă **entitățile și serviciile principale**. Controller-ele doar validează cererea și deleagă serviciului, iar repository-urile sunt interfețe Spring Data standard, așa că sunt omise unde nu aduc informație nouă.
+## Modelul de domeniu
 
-**Stadiul:** diagramele arată clasele așa cum au fost proiectate. Codul lor se scrie în S2–S3, iar diagramele vor fi actualizate după implementare.
+![Diagrama de clase: modelul de domeniu](../../diagrams/png/class-diagram.png)
 
-**Notația este cea din curs:**
-- trei compartimente: nume, atribute, operații;
-- vizibilitate `+` / `-` / `#`;
-- multiplicități;
-- compoziție (romb plin), dependență (linie punctată), realizarea unei interfețe (linie punctată cu triunghi).
-
-<!-- landscape-start -->
-
-## Vedere de ansamblu
-
-Diagrama de ansamblu arată entitățile principale ale fiecărui serviciu și dependențele dintre servicii. Toate dependențele dintre servicii sunt apeluri REST (stereotipul `<<REST>>`), nu asocieri directe: un serviciu nu poate accesa entitățile altuia.
-
-![Diagrama de clase: vedere de ansamblu](../../diagrams/png/class-diagram.png)
+- **user-service:** `User` are unul sau mai multe roluri (`Authority`, compoziție) și exact un portofel (`Wallet`). Portofelul compune rezervările (`WalletReservation`) și istoricul tranzacțiilor (`WalletTransaction`). `WalletSettlement` înregistrează fiecare decontare, cu vânzătorul și, opțional, câștigătorul.
+- **auction-service:** `Auction` păstrează starea curentă a licitației (preț, lider, sfârșit, stare, decontare) și compune până la cinci fotografii (`AuctionPhoto`). Fiecare ofertă (`Bid`) aparține unei licitații.
+- **Între servicii** nu există asocieri între obiecte: clasele se referă una la alta prin username sau prin identificatorul licitației, ca dependențe cu stereotipul `<<ref. logică>>`.
 
 ## user-service
 
-user-service deține utilizatorii și portofelele:
-- **relații între entități:** fiecare utilizator are exact un portofel; portofelul compune rezervările și tranzacțiile;
-- **`WalletSettlement`:** înregistrează decontările deja făcute, ceea ce face decontarea idempotentă.
+Controllerele primesc cererile și le deleagă serviciilor. `AuthService` autentifică prin Spring Security și emite tokenul cu ajutorul `JwtService`. `WalletService` și `SettlementService` mișcă banii, repository-urile moștenesc `JpaRepository`, iar `InternalApiKeyFilter` protejează API-ul intern.
 
-![Diagrama de clase: user-service](../../diagrams/png/class-user-service.png)
+![Diagrama de clase: user-service](../../diagrams/png/class-user-service.png){landscape}
 
 ## auction-service
 
-- **Entități:** `Auction` păstrează starea curentă a licitației (preț, lider, sfârșit, stare, decontare); `Item` compune până la cinci fotografii (`ItemPhoto`).
-- **Servicii:** `AuctionLifecycleJob` implementează ciclul de viață; clienții `WalletClient` și `NotificationClient` au implementări HTTP și stub.
+Clasele sunt grupate pe module, fiecare cu un responsabil:
+- **`auction` (K):** `AuctionController`, `AuctionService`, `PhotoService` și `AuctionLifecycleJob`, jobul care pornește și închide licitațiile;
+- **`bid` (M):** `BidController` și `BidService`, care plasează oferta sub lock;
+- **`live` (R):** `WebSocketConfig`, `JwtChannelInterceptor`, care validează tokenul la conectare, și `LiveEventPublisher`, care trimite evenimentele după commit;
+- **`client` (K și M):** interfața `WalletClient`, realizată de o implementare HTTP și de una în memorie, folosită în dezvoltare (profilul `stub`).
 
 ![Diagrama de clase: auction-service](../../diagrams/png/class-auction-service.png)
-
-## bidding-service
-
-- **Entități:** `AuctionBidState` este rândul blocat la fiecare ofertă, iar `Bid` este istoricul ofertelor; ele sunt legate doar prin identificatorul licitației, fără asociere JPA.
-- **Servicii:** `BidService` orchestrează plasarea ofertei prin cei trei clienți; `BidStateInitializer` creează rândul de stare la prima ofertă, într-o tranzacție separată.
-
-![Diagrama de clase: bidding-service](../../diagrams/png/class-bidding-service.png)
-
-<!-- landscape-end -->
-
-## notification-service
-
-notification-service nu are bază de date:
-- primește evenimentele prin `InternalEventController`;
-- `EventRouter` le trimite, prin `SimpMessagingTemplate`, fie pe topicul licitației, fie în coada privată a unui utilizator;
-- `JwtChannelInterceptor` validează tokenul la conectarea STOMP.
-
-![Diagrama de clase: notification-service](../../diagrams/png/class-notification-service.png)

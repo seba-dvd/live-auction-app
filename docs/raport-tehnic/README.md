@@ -1,8 +1,16 @@
-# Raport Tehnic: Proiectare (Tema 1)
+# Raport Tehnic: Proiectare (Tema 1, versiunea 2)
 
-**Livrabilul de evaluare pe parcurs al cursului:** termen de predare **30.11.2026** (S9), termen intern **27.11.2026**.
+**Livrabilul de evaluare pe parcurs al cursului.** Prima versiune (02.12.2026) a primit 5 observații de la coordonator. **Versiunea 2 (07.12.2026)** le rezolvă astfel:
 
-**Conținut cerut de curs:**
+| Observația coordonatorului | Ce s-a schimbat |
+|---|---|
+| 1. Prea multă informație redundantă | 8 capitole în loc de 10, cam jumătate din text; detaliile rămân în `docs/` (contracte, arhitectură, ADR-uri) |
+| 2. Arhitectura e prea complexă | două microservicii, user-service și auction-service, în spatele api-gateway ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)) |
+| 3. Diagrama de clase nu respectă Lecția 1 (slide-urile 8–11) | clase cu trei compartimente, atribute și operații tipizate, relații cu multiplicități; use case cu asocieri simple, `<<include>>` și `<<extend>>` ([docs/uml/](../uml/README.md)) |
+| 4. Baza de date: tabele și relații | diagrame în stil MySQL Workbench, cu toate coloanele, cheile și relațiile ([docs/database/](../database/README.md)) |
+| 5. Spring Security: `users` și `authorities` ca în Lecția 4, slide 17 | tabelele standard, cu cheia `username`, folosite de `JdbcUserDetailsManager` |
+
+**Conținut cerut de curs** (Lecția 4, slide 18):
 - (a) modelul de dezvoltare ales și descrierea lui;
 - (b) rolurile și responsabilitățile din echipă;
 - (c) structura bazei de date cu relațiile dintre tabele;
@@ -18,30 +26,26 @@
 
 | Fișier | Conținut |
 |---|---|
-| [Raport_Tehnic_Proiectare.docx](Raport_Tehnic_Proiectare.docx) | documentul Word generat: **ce se predă** (după revizuire) |
+| [Raport_Tehnic_Proiectare.docx](Raport_Tehnic_Proiectare.docx) | documentul Word generat: **ce se predă** |
 | [Raport_Tehnic_Proiectare.pdf](Raport_Tehnic_Proiectare.pdf) | exportul PDF |
 | [src/](src/) | sursele Markdown, câte un fișier per capitol; **aici se editează** |
 | [document.toml](document.toml) | titlul, coperta, ordinea capitolelor |
 
-> **02.12.2026 — termen nou, diseară.** Instrucțiunile de revizuire, cu observațiile pe fiecare capitol: [GHID-REVIZUIRE.md](GHID-REVIZUIRE.md).
+Instrucțiunile de revizuire pentru prima versiune (02.12) au rămas în [GHID-REVIZUIRE.md](GHID-REVIZUIRE.md); ele se referă la capitolele din versiunea 1.
 
-## Capitole, responsabili, termene
+## Capitole și responsabili
 
-| Nr. | Capitol | Fișier sursă | Responsabil | Cerință curs | Draft gata până la |
-|---|---|---|---|---|---|
-| 1 | Descrierea aplicației | `src/01-descrierea-aplicatiei.md` | A | — | 20.11.2026 |
-| 2 | Metodologia de dezvoltare: Agile/Scrum | `src/02-metodologia.md` | K | (a) | 20.11.2026 |
-| 3 | Roluri și responsabilități | `src/03-roluri.md` | D | (b) | 20.11.2026 |
-| 4 | Arhitectura sistemului (+ diagrama de componente) | `src/04-arhitectura.md` | M | (d) | 24.11.2026 |
-| 5 | Diagrama cazurilor de utilizare | `src/05-cazuri-de-utilizare.md` | A | (d) | 24.11.2026 |
-| 6 | Diagrama de clase | `src/06-diagrama-de-clase.md` | M, cu input de la toți | (d) | 24.11.2026 |
-| 7 | Structura bazei de date | `src/07-baza-de-date.md` | K | (c) | 24.11.2026 |
-| 8 | Infrastructură: Docker, Compose, CI/CD, Cloud | `src/08-infrastructura.md` | R | — | 24.11.2026 |
-| 9 | Securitate | `src/09-securitate.md` | D | — | 24.11.2026 |
-| 10 | Plan și concluzii | `src/10-plan-si-concluzii.md` | D | — | 26.11.2026 |
-| — | Acronime, Bibliografie, Rezumat, Abstract | `src/00-acronime.md`, `src/90-bibliografie.md`, `src/95-rezumat.md`, `src/96-abstract.md` | D | — | 26.11.2026 |
-
-Bootstrap-ul a scris o **versiune v0.1 completă** a fiecărui capitol, ca punct de plecare. Fiecare responsabil verifică, corectează și completează capitolul lui, mai ales ce s-a decis între timp în echipă.
+| Nr. | Capitol | Fișier sursă | Responsabil | Cerință curs |
+|---|---|---|---|---|
+| 1 | Descrierea aplicației | `src/01-descrierea-aplicatiei.md` | A | — |
+| 2 | Metodologia de dezvoltare | `src/02-metodologia.md` | K | (a) |
+| 3 | Roluri și responsabilități | `src/03-roluri.md` | D | (b) |
+| 4 | Arhitectura sistemului: componente, comunicare, fluxuri, securitate, infrastructură | `src/04-arhitectura.md` | M | (d) |
+| 5 | Diagrama cazurilor de utilizare | `src/05-cazuri-de-utilizare.md` | A | (d) |
+| 6 | Diagrama de clase | `src/06-diagrama-de-clase.md` | M, cu input de la D și K | (d) |
+| 7 | Structura bazei de date | `src/07-baza-de-date.md` | K | (c) |
+| 8 | Plan și concluzii | `src/08-concluzii.md` | D | — |
+| — | Acronime, Bibliografie, Rezumat, Abstract | `src/00-acronime.md`, `src/90-bibliografie.md`, `src/95-rezumat.md`, `src/96-abstract.md` | D | — |
 
 ## Cum lucrezi la capitolul tău
 
@@ -60,9 +64,9 @@ Bootstrap-ul a scris o **versiune v0.1 completă** a fiecărui capitol, ca punct
 
 ## Asamblare și predare (D)
 
-- [ ] 27.11: toate capitolele sunt pe `develop`, revizuite de câte un coleg.
-- [ ] Documentul se regenerează, cuprinsul și listele se actualizează (scriptul o face automat prin Word).
-- [ ] Verificări: diacritice, legende, numerotarea figurilor, bibliografie, acronime, antet/subsol.
+- [x] 02.12.2026: versiunea 1 predată; observațiile coordonatorului primite.
+- [x] 07.12.2026: versiunea 2 scrisă după observații, cu arhitectura și diagramele refăcute.
+- [ ] Documentul se regenerează, iar cuprinsul și listele se actualizează (scriptul o face automat prin Word).
+- [ ] Verificări: diacritice, legende, numerotarea figurilor, bibliografie, acronime, antet și subsol.
 - [ ] Fontul **UT Sans** e instalat pe calculatorul care exportă PDF-ul (fonturile se descarcă de pe intranet.unitbv.ro).
-- [ ] 28–29.11: citire finală de către toată echipa.
-- [ ] 30.11: predare (formatul cerut de coordonator: .docx și/sau .pdf).
+- [ ] Retrimiterea la coordonator (.docx și .pdf), cu un mesaj scurt despre cum a fost rezolvată fiecare observație.

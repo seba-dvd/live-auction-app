@@ -26,8 +26,6 @@ chapters = [
   "src/05-cazuri-de-utilizare.md",
   "src/06-diagrama-de-clase.md",
   "src/07-baza-de-date.md",
-  "src/08-infrastructura.md",
-  "src/09-securitate.md",
-  "src/10-plan-si-concluzii.md",
+  "src/08-concluzii.md",
 ]
 back_matter = ["src/90-bibliografie.md", "src/95-rezumat.md", "src/96-abstract.md"]
