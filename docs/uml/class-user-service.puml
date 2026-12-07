@@ -2,99 +2,111 @@
 !pragma layout smetana
 !include _style.puml
 hide circle
-hide empty members
-left to right direction
-title user-service — diagrama de clase\n<size:11>DRAFT — responsabil: D</size>
+skinparam ClassHeaderBackgroundColor #dbe7f3
+title user-service: clasele aplicației (responsabil: D)\n<size:11>entitățile User, Authority, UserProfile, Wallet etc. sunt în diagrama modelului de domeniu</size>
 
-package "service" {
-  class AuthService {
-    + register(req : RegisterRequest) : UserDto
+package "controller" {
+  class AuthController {
+    + register(req : RegisterRequest) : ResponseEntity<UserDto>
     + login(req : LoginRequest) : LoginResponse
   }
-  class JwtService {
-    + issueToken(user : User) : String
+  class UserController {
+    + me(username : String) : UserDto
+    + updateMe(username : String, req : UpdateProfileRequest) : UserDto
+    + publicProfile(username : String) : PublicUserDto
   }
-  class UserService {
-    + getMe(userId : long) : UserDto
-    + updateMe(userId : long, req : UpdateProfileRequest) : UserDto
-    + getPublicProfile(id : long) : PublicUserDto
+  class WalletController {
+    + wallet(username : String) : WalletDto
+    + transactions(username : String, pageable : Pageable) : PagedModel<TransactionDto>
+    + topUp(username : String, req : TopUpRequest) : WalletDto
   }
-  class WalletService {
-    + getWallet(userId : long) : WalletDto
-    + topUp(userId : long, amount : long) : WalletDto
-    + transactions(userId : long, pageable : Pageable) : PagedModel<TransactionDto>
-  }
-  class ReservationService {
+  class InternalWalletController {
     + setReservation(req : ReservationRequest) : ReservationDto
-    + release(userId : long, auctionId : long) : void
-  }
-  class SettlementService {
+    + releaseReservation(username : String, auctionId : long) : void
     + settle(req : SettlementRequest) : SettlementResult
   }
 }
 
-package "entity" {
-  class User {
-    - id : Long
-    - username : String
-    - email : String
-    - passwordHash : String
-    - displayName : String
-    - role : Role
-    - createdAt : Instant
+package "service" {
+  class AuthService {
+    - authenticationManager : AuthenticationManager
+    - passwordEncoder : PasswordEncoder
+    + register(req : RegisterRequest) : UserDto
+    + login(req : LoginRequest) : LoginResponse
   }
-  class Wallet {
-    - id : Long
-    - balance : long
-    - reserved : long
-    - version : long
-    - updatedAt : Instant
-    + available() : long
+  class JwtService {
+    - encoder : JwtEncoder
+    - validity : Duration
+    + issueToken(user : User) : String
   }
-  class WalletReservation {
-    - id : Long
-    - auctionId : Long
-    - amount : long
-    - createdAt : Instant
-    - updatedAt : Instant
+  class UserService {
+    + getMe(username : String) : UserDto
+    + updateMe(username : String, req : UpdateProfileRequest) : UserDto
+    + getPublicProfile(username : String) : PublicUserDto
   }
-  class WalletTransaction {
-    - id : Long
-    - type : TransactionType
-    - amount : long
-    - auctionId : Long
-    - createdAt : Instant
+  class WalletService {
+    - signupBonus : long
+    + openWallet(user : User) : Wallet
+    + getWallet(username : String) : WalletDto
+    + topUp(username : String, amount : long) : WalletDto
+    + transactions(username : String, pageable : Pageable) : PagedModel<TransactionDto>
+    + setReservation(req : ReservationRequest) : ReservationDto
+    + releaseReservation(username : String, auctionId : long) : void
   }
-  class WalletSettlement {
-    - auctionId : Long
-    - winnerId : Long
-    - sellerId : Long
-    - amount : Long
-    - createdAt : Instant
-  }
-  enum Role {
-    USER
-    ADMIN
-  }
-  enum TransactionType {
-    SIGNUP_BONUS
-    TOP_UP
-    PAYMENT
-    PAYOUT
+  class SettlementService {
+    - clock : Clock
+    + settle(req : SettlementRequest) : SettlementResult
   }
 }
 
-AuthService ..> JwtService
-AuthService ..> User : creează
-AuthService ..> Wallet : creează (1000 monede)
-UserService ..> User
-WalletService ..> Wallet
-ReservationService ..> WalletReservation
-SettlementService ..> WalletSettlement
+package "repository" {
+  interface "JpaRepository<T, ID>" as JpaRepository <<interface>> {
+    + findById(id : ID) : Optional<T>
+    + save(entity : T) : T
+  }
+  interface UserRepository <<interface>> {
+    + existsByEmail(email : String) : boolean
+  }
+  interface WalletRepository <<interface>> {
+    + findByUsername(username : String) : Optional<Wallet>
+    + findForUpdate(username : String) : Optional<Wallet>
+  }
+  interface WalletSettlementRepository <<interface>> {
+    + existsByAuctionId(auctionId : Long) : boolean
+  }
+}
 
-User "1" -- "1" Wallet : proprietar
-Wallet "1" *-- "0..*" WalletReservation : rezervări
-Wallet "1" *-- "0..*" WalletTransaction : istoric
-User --> "1" Role
-WalletTransaction --> "1" TransactionType
+package "config" {
+  class SecurityConfig {
+    + userDetailsManager(dataSource : DataSource) : JdbcUserDetailsManager
+    + passwordEncoder() : PasswordEncoder
+    + filterChain(http : HttpSecurity) : SecurityFilterChain
+  }
+  class InternalApiKeyFilter {
+    - internalApiKey : String
+    # doFilterInternal(req : HttpServletRequest, res : HttpServletResponse, chain : FilterChain) : void
+  }
+}
+
+AuthController --> "1" AuthService
+UserController --> "1" UserService
+WalletController --> "1" WalletService
+InternalWalletController --> "1" WalletService
+InternalWalletController --> "1" SettlementService
+
+AuthService --> "1" JwtService
+AuthService --> "1" WalletService
+AuthService --> "1" UserRepository
+UserService --> "1" UserRepository
+WalletService --> "1" WalletRepository
+SettlementService --> "1" WalletRepository
+SettlementService --> "1" WalletSettlementRepository
+
+UserRepository --|> JpaRepository
+WalletRepository --|> JpaRepository
+WalletSettlementRepository --|> JpaRepository
+
+SecurityConfig ..> InternalApiKeyFilter : <<create>>
+' Layout only: keeps the config package under the repositories instead of on the far right.
+JpaRepository -[hidden]-> SecurityConfig
 @enduml

@@ -1,0 +1,48 @@
+' Look of the database diagrams (docs/database/er-*.puml), close to a MySQL Workbench EER diagram
+' (course 1, slide 22; course 4, slide 17). Included after _style.puml.
+hide circle
+hide empty methods
+skinparam ClassBackgroundColor #ffffff
+skinparam ClassBorderColor #6d8fb3
+skinparam ClassHeaderBackgroundColor #a9c9e8
+skinparam ClassFontStyle bold
+skinparam PackageBorderColor #9aa5b1
+skinparam PackageFontStyle bold
+skinparam LegendBackgroundColor #ffffff
+skinparam LegendBorderColor #9aa5b1
+skinparam LegendFontSize 11
+
+' Column markers, as in Workbench: key = primary key, red = foreign key, blue = other column,
+' purple = logical reference to the other schema (no foreign key); filled = NOT NULL, hollow = NULL allowed.
+!function $pk($n, $t)
+!return "{field} <color:#d4a017><&key></color> <b>" + $n + "</b> " + $t
+!endfunction
+!function $col($n, $t)
+!return "{field} <color:#2e86c1>◆</color> " + $n + " " + $t
+!endfunction
+!function $nul($n, $t)
+!return "{field} <color:#2e86c1>◇</color> " + $n + " " + $t
+!endfunction
+!function $fk($n, $t)
+!return "{field} <color:#c0392b>◆</color> " + $n + " " + $t
+!endfunction
+!function $fknul($n, $t)
+!return "{field} <color:#c0392b>◇</color> " + $n + " " + $t
+!endfunction
+!function $ref($n, $t)
+!return "{field} <color:#7d3c98>◆</color> " + $n + " " + $t
+!endfunction
+!function $refnul($n, $t)
+!return "{field} <color:#7d3c98>◇</color> " + $n + " " + $t
+!endfunction
+' A line of the bottom compartment (indexes and constraints, like the "Indexes" area in Workbench).
+!function $idx($text)
+!return "{field} <size:10><color:#4a5568>" + $text + "</color></size>"
+!endfunction
+
+!procedure $legend()
+legend bottom right
+  <color:#d4a017><&key></color> cheie primară    <color:#c0392b>◆</color> cheie străină    <color:#2e86c1>◆</color> coloană    <color:#7d3c98>◆</color> referință logică spre cealaltă schemă (fără FK)
+  ◆ plin = NOT NULL    ◇ gol = poate fi NULL    linie continuă = cheie străină    linie punctată = referință logică
+endlegend
+!endprocedure

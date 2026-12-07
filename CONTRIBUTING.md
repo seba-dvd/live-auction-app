@@ -9,10 +9,10 @@ Regulile de lucru cu Git și GitHub pentru echipa Live Auction App. Sunt obligat
 | `main` | Stabilă, gata de demo. Primește doar PR-uri din `develop`, la final de sprint. D face merge-ul și pune tag-ul `v0.<sprint>.0`. | nimeni direct |
 | `develop` | Integrare. Primește doar PR-uri din ramurile personale. | nimeni direct |
 | `d/user-gateway` | D: `user-service`, `api-gateway` | D |
-| `m/bidding` | M: `bidding-service`, contracte, arhitectură | M |
-| `k/auction` | K: `auction-service`, baza de date | K |
+| `m/bidding` | M: modulul `bid` din `auction-service`, contracte, arhitectură | M |
+| `k/auction` | K: `auction-service` (modulul `auction` și fișierele comune), baza de date | K |
 | `a/frontend` | A: `frontend`, backlog | A |
-| `r/devops` | R: `notification-service`, Docker, CI/CD, Postman | R |
+| `r/devops` | R: modulul `live` din `auction-service`, Docker, CI/CD, Postman | R |
 
 - **Ramurile personale sunt de lungă durată.** Proprietarul face push liber în ele, fără PR.
 - **Protecția pentru `main` și `develop`:** schimbările intră doar prin PR, **fără aprobare obligatorie**; force-push și ștergerea sunt interzise.
@@ -98,9 +98,9 @@ Dacă te-ai încurcat, rulează `git merge --abort` ca să revii la starea dinai
 Formatul este `tip(scop): descriere scurtă, în engleză, la imperativ`.
 
 - **Tipuri:** `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`, `style`.
-- **Scopuri:** `gateway`, `user`, `auction`, `bidding`, `notification`, `frontend`, `infra`, `db`, `docs`, `postman`.
+- **Scopuri:** `gateway`, `user`, `auction`, `bid`, `live`, `frontend`, `infra`, `db`, `docs`, `postman`.
 - **Exemple:**
-  - `feat(bidding): reserve funds before bid-placed call`
+  - `feat(bid): reserve funds while holding the auction lock`
   - `fix(frontend): sync countdown with serverTime`
   - `docs(database): add ER diagram for auction_db`
 

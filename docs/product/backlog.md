@@ -10,6 +10,8 @@ Responsabil: **A** (Product Owner). A ține backlog-ul la zi, stabilește priori
 
 Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task-urile tehnice din ghidurile membrilor trimit la aceste povești.
 
+**Actualizare 07.12.2026** ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)): arhitectura are două servicii. Ofertele (`auction-service/bid`) și notificările live (`auction-service/live`) sunt module ale auction-service, iar utilizatorul e identificat prin `username`. Poveștile neterminate s-au mutat în S3 și S4.
+
 **MVP-ul pentru demo:**
 - înregistrare și autentificare;
 - creare licitație;
@@ -18,7 +20,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - închidere automată cu plata câștigătorului și încasarea vânzătorului.
 
 ### US-01 · Înregistrare cont
-**Prioritate:** Must · **Sprint țintă:** S1 · **Componente:** frontend, user-service
+**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** frontend, user-service
 
 **Ca** vizitator, **vreau** să-mi creez un cont, **pentru ca** să pot vinde și licita.
 
@@ -28,9 +30,9 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Date invalide:** **Dat fiind** un username cu spații sau o parolă sub 8 caractere, **când** trimit formularul, **atunci** văd eroarea lângă câmpul greșit.
 
 ### US-02 · Autentificare
-**Prioritate:** Must · **Sprint țintă:** S1 · **Componente:** frontend, user-service, api-gateway
+**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** frontend, user-service, api-gateway
 
-**Ca** utilizator înregistrat, **vreau** să mă autentific cu username-ul sau emailul, **pentru ca** să pot folosi funcțiile protejate.
+**Ca** utilizator înregistrat, **vreau** să mă autentific cu username-ul și parola, **pentru ca** să pot folosi funcțiile protejate.
 
 **Criterii de acceptanță**
 - **Credențiale corecte:** **Dat fiind** un cont existent, **când** introduc datele corecte, **atunci** sunt autentificat, văd numele meu în meniu și pot deschide pagina Portofel.
@@ -38,7 +40,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Token expirat:** **Dat fiind** că sesiunea mea a expirat (60 de minute), **când** fac o acțiune protejată, **atunci** sunt trimis la autentificare, iar după login revin la pagina în care eram.
 
 ### US-03 · Răsfoire licitații
-**Prioritate:** Must · **Sprint țintă:** S2 · **Componente:** frontend, auction-service
+**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** frontend, auction-service
 
 **Ca** vizitator, **vreau** să văd licitațiile programate, active și încheiate, **pentru ca** să găsesc ce mă interesează.
 
@@ -48,7 +50,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Listă goală:** **Dat fiind** că nu există licitații într-un tab, **când** îl deschid, **atunci** văd un mesaj clar, nu o pagină goală.
 
 ### US-04 · Detalii licitație
-**Prioritate:** Must · **Sprint țintă:** S2 · **Componente:** frontend, auction-service, bidding-service
+**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** frontend, auction-service, auction-service/bid
 
 **Ca** vizitator, **vreau** să văd toate detaliile unei licitații, **pentru ca** să decid dacă licitez.
 
@@ -57,7 +59,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Licitație inexistentă:** **Dat fiind** un id inexistent, **când** deschid adresa, **atunci** văd „Licitația nu există”.
 
 ### US-05 · Creare licitație
-**Prioritate:** Must · **Sprint țintă:** S2 · **Componente:** frontend, auction-service
+**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** frontend, auction-service
 
 **Ca** utilizator autentificat, **vreau** să creez o licitație, **pentru ca** să vând un obiect.
 
@@ -66,7 +68,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Interval invalid:** **Dat fiind** că sfârșitul este înaintea începutului sau durata depășește 7 zile, **când** salvez, **atunci** văd eroarea și licitația nu se creează.
 
 ### US-06 · Fotografii pentru licitație
-**Prioritate:** Should · **Sprint țintă:** S2 · **Componente:** frontend, auction-service
+**Prioritate:** Should · **Sprint țintă:** S3 · **Componente:** frontend, auction-service
 
 **Ca** vânzător, **vreau** să adaug până la 5 fotografii, **pentru ca** obiectul să fie atractiv.
 
@@ -76,7 +78,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Alt utilizator:** **Dat fiind** că nu sunt vânzătorul, **când** încerc să încarc fotografii, **atunci** cererea este refuzată (403).
 
 ### US-07 · Plasare ofertă
-**Prioritate:** Must · **Sprint țintă:** S2 · **Componente:** frontend, bidding-service, auction-service, user-service
+**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** frontend, auction-service/bid, auction-service, user-service
 
 **Ca** licitant, **vreau** să plasez o ofertă, **pentru ca** să câștig obiectul.
 
@@ -87,7 +89,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Licitație inactivă:** **Dat fiind** o licitație programată sau încheiată, **când** încerc să licitez, **atunci** oferta este refuzată.
 
 ### US-08 · Rezervarea și eliberarea fondurilor
-**Prioritate:** Must · **Sprint țintă:** S2 · **Componente:** user-service, bidding-service, frontend
+**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** user-service, auction-service/bid, frontend
 
 **Ca** licitant, **vreau** ca banii pentru oferta mea să fie rezervați și eliberați automat când sunt depășit, **pentru ca** să nu pot promite bani pe care nu îi am și să nu-mi rămână blocați.
 
@@ -98,7 +100,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Propria ofertă mărită:** **Dat fiind** că sunt lider cu 300, **când** ofer 350, **atunci** rezervarea mea devine 350, nu 650.
 
 ### US-09 · Licitație live
-**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** frontend, notification-service, bidding-service
+**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** frontend, auction-service/live, auction-service/bid
 
 **Ca** vizitator care urmărește o licitație, **vreau** să văd ofertele noi și cronometrul fără refresh, **pentru ca** să pot reacționa la timp.
 
@@ -108,7 +110,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Încheiere:** **Dat fiind** că licitația se încheie, **când** timpul expiră, **atunci** văd „Licitație încheiată” și câștigătorul, fără refresh.
 
 ### US-10 · Notificare „Ai fost depășit”
-**Prioritate:** Should · **Sprint țintă:** S3 · **Componente:** frontend, notification-service, bidding-service
+**Prioritate:** Should · **Sprint țintă:** S4 · **Componente:** frontend, auction-service/live, auction-service/bid
 
 **Ca** licitant, **vreau** să fiu anunțat când cineva îmi depășește oferta, **pentru ca** să pot licita din nou.
 
@@ -117,7 +119,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Notificări private:** **Dat fiind** că nu sunt autentificat, **când** urmăresc o licitație, **atunci** nu primesc notificările private ale altora.
 
 ### US-11 · Anti-sniping
-**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** auction-service, bidding-service, frontend
+**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** auction-service/bid, auction-service, frontend
 
 **Ca** licitant, **vreau** ca o ofertă din ultimele 30 de secunde să prelungească licitația, **pentru ca** să am timp să răspund.
 
@@ -126,7 +128,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Fără prelungire:** **Dat fiind** că mai sunt 5 minute, **când** cineva licitează, **atunci** sfârșitul rămâne neschimbat.
 
 ### US-12 · Închidere automată și decontare
-**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** auction-service, user-service, notification-service
+**Prioritate:** Must · **Sprint țintă:** S4 · **Componente:** auction-service, user-service, auction-service/live
 
 **Ca** vânzător, **vreau** ca licitația să se încheie automat și să primesc banii, **pentru ca** tranzacția să fie corectă fără intervenție manuală.
 
@@ -140,7 +142,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Repornire:** **Dat fiind** că user-service era oprit la închidere, **când** repornește, **atunci** decontarea se face o singură dată, automat.
 
 ### US-13 · Portofel
-**Prioritate:** Must · **Sprint țintă:** S2 · **Componente:** frontend, user-service
+**Prioritate:** Must · **Sprint țintă:** S3 · **Componente:** frontend, user-service
 
 **Ca** utilizator autentificat, **vreau** să-mi văd soldul și istoricul tranzacțiilor, **pentru ca** să știu câți bani am disponibili.
 
@@ -149,7 +151,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Istoric:** **Dat fiind** mai multe tranzacții, **când** derulez istoricul, **atunci** le văd paginat, cele mai noi primele, cu tipul, suma, licitația și data.
 
 ### US-14 · Alimentare demo
-**Prioritate:** Should · **Sprint țintă:** S2 · **Componente:** frontend, user-service
+**Prioritate:** Should · **Sprint țintă:** S3 · **Componente:** frontend, user-service
 
 **Ca** utilizator, **vreau** să-mi alimentez portofelul cu monede demo, **pentru ca** să pot continua să testez aplicația.
 
@@ -158,7 +160,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Sumă invalidă:** **Dat fiind** o sumă de 0 sau peste 10000, **când** confirm, **atunci** văd eroarea.
 
 ### US-15 · Licitațiile și ofertele mele
-**Prioritate:** Should · **Sprint țintă:** S3 · **Componente:** frontend, auction-service, bidding-service
+**Prioritate:** Should · **Sprint țintă:** S4 · **Componente:** frontend, auction-service, auction-service/bid
 
 **Ca** utilizator autentificat, **vreau** să văd licitațiile create de mine și ofertele mele, **pentru ca** să le urmăresc ușor.
 
@@ -167,7 +169,7 @@ Fiecare poveste are un issue GitHub `[US-nn] …` cu eticheta `type:story`. Task
 - **Ofertele mele:** **Dat fiind** că am licitat, **când** deschid „Ofertele mele”, **atunci** văd ofertele, cu suma și licitația.
 
 ### US-16 · Notificări de câștig și de vânzare
-**Prioritate:** Should · **Sprint țintă:** S3 · **Componente:** frontend, notification-service, auction-service
+**Prioritate:** Should · **Sprint țintă:** S4 · **Componente:** frontend, auction-service/live, auction-service
 
 **Ca** câștigător sau vânzător, **vreau** să fiu anunțat la încheierea licitației, **pentru ca** să știu rezultatul imediat.
 

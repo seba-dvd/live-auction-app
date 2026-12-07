@@ -8,10 +8,14 @@
   - diagrama de cazuri de utilizare.
 - **Ramura ta:** `a/frontend`. PR-urile tale le revizuiește **K**.
 - **Rolul de curs:** Product Owner. Prioritizezi backlog-ul, accepți poveștile la sprint review și pregătești scenariul de demo.
-- **Primele 3 acțiuni săptămâna asta:**
-  1. rafinează user stories din `docs/product/backlog.md` și issues `[US-nn]` (criterii, priorități);
-  2. stabilește MVP-ul cu echipa;
-  3. pornește `npm run dev` și familiarizează-te cu scheletul.
+- **Ce s-a schimbat pe 07.12** ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)):
+  - backend-ul are doar două servicii (user-service și auction-service), dar URL-urile tale rămân aceleași (`/api/...`, `/ws`);
+  - utilizatorul e identificat prin `username`: `user.username` în `AuthContext`, `sellerUsername`, `highestBidderUsername`, `winnerUsername`, `bidderUsername` în răspunsuri; nu mai există un id numeric;
+  - login-ul primește `{username, password}`.
+- **Primele 3 acțiuni din S3:**
+  1. revizuiește backlog-ul actualizat și adu prioritățile la planning (A-S3-01);
+  2. structura aplicației și clientul API (A-S3-02);
+  3. paginile de autentificare, imediat ce D are login-ul (A-S3-03).
 - **Regula de aur:** în cod folosești **doar URL-uri relative** (`/api/...`, `/ws`). Vite (în dezvoltare) și nginx (în Docker) le trimit la gateway.
 
 ## 2. Rolul tău
@@ -42,13 +46,14 @@
    - Node.js 24 LTS (<https://nodejs.org/>, versiunea din `frontend/.nvmrc`);
    - VS Code (<https://code.visualstudio.com/>) sau IntelliJ IDEA;
    - Postman.
-2. **Acceptă invitația** la repository.
-3. **Clonează și pornește:**
+2. **Clonează și pornește:**
    ```bash
    git clone https://github.com/seba-dvd/live-auction-app.git
    cd live-auction-app
    git checkout a/frontend
+   git merge origin/develop            # aduce arhitectura simplificată
    cp .env.example .env
+   docker compose down -v              # o singură dată după 07.12: schemele s-au rescris
    docker compose up -d --build        # backend-ul complet (pentru tine, totul în Docker)
    cd frontend
    npm ci
@@ -67,135 +72,81 @@
 
 ## 6. Plan pe sprinturi
 
-### S0 · Setup (28.10–08.11)
-
-- [ ] **A-S0-01 · Rafinează user stories**
-  - **Ce:** pentru fiecare issue `[US-nn]`, verifici povestea, criteriile de acceptanță și prioritatea MoSCoW. Adaugi ce lipsește și ștergi ce nu se face.
-  - **Gata când:** toate poveștile Must au criterii clare, iar backlog-ul e ordonat după prioritate.
-  - **Depinde de:** —
-  - **Etichete:** `area:docs` `type:story` `priority:must`
-- [ ] **A-S0-02 · MVP-ul și scenariul de demo (versiunea 1)**
-  - **Ce:** stabilești cu echipa ce intră în MVP (poveștile Must) și scrii scenariul de demo pas cu pas.
-  - **Gata când:** scenariul e în `docs/product/backlog.md` (secțiunea MVP) și echipa e de acord.
-  - **Depinde de:** A-S0-01.
-  - **Etichete:** `area:docs` `type:docs` `priority:must`
-
-### S1 · Design & fundații (09.11–22.11)
-
-- [ ] **A-S1-01 · Diagrama use case și descrierile cazurilor (Ședințele 4–5)**
-  - **Ce:** actualizezi `docs/uml/use-case.puml` (actori, `<<include>>`, `<<extend>>`), regenerezi imaginea și completezi descrierile din Raportul cap. 5.
-  - **Gata când:** diagrama e prezentată la Ședințele 4–5, iar PNG-ul e comis.
-  - **Depinde de:** —
-  - **Etichete:** `area:docs` `type:uml` `priority:must`
-- [ ] **A-S1-02 · Structura aplicației: rute, layout, AuthContext**
-  - **Ce:**
-    - `AuthContext` (token, user, login/logout, persistat în `sessionStorage`);
-    - rute protejate (redirect la `/login`, cu întoarcere după autentificare);
-    - meniul, care arată utilizatorul autentificat.
-  - **Gata când:** fără token, `/wallet` duce la `/login`; după login, utilizatorul se întoarce la `/wallet`.
-  - **Depinde de:** —
-  - **Etichete:** `area:frontend` `type:feature` `priority:must`
-- [ ] **A-S1-03 · Clientul API**
-  - **Ce:** `src/api/client.ts`:
-    - un singur wrapper peste `fetch`;
-    - adaugă `Authorization: Bearer`;
-    - parsează JSON;
-    - transformă erorile ProblemDetail într-un `ApiError` cu `status`, `code` și `detail`;
-    - la 401 face logout și redirecționează.
-  - **Gata când:** toate apelurile trec prin wrapper; mesajele de eroare se aleg după `code`.
-  - **Depinde de:** A-S1-02.
-  - **Etichete:** `area:frontend` `type:feature` `priority:must`
-- [ ] **A-S1-04 · Paginile de autentificare și înregistrare**
-  - **Ce:** formulare cu validare în client (aceleași reguli ca în contract) și apeluri reale prin gateway.
-  - **Gata când:** se poate crea un cont și te poți autentifica în aplicație; erorile `USERNAME_TAKEN` și `INVALID_CREDENTIALS` sunt afișate clar.
-  - **Depinde de:** A-S1-03, D-S1-03.
-  - **Etichete:** `area:frontend` `type:feature` `priority:must`
-- [ ] **A-S1-05 · Lista de licitații cu date mock**
-  - **Ce:** carduri `AuctionSummary` și tab-uri SCHEDULED / ACTIVE / ENDED, cu date mock în forma din contract.
-  - **Gata când:** pagina principală arată licitațiile mock, cu paginare simulată.
-  - **Depinde de:** A-S1-02.
-  - **Etichete:** `area:frontend` `type:feature` `priority:should`
-
-### S2 · Fluxuri de bază (23.11–06.12)
-
-- [ ] **A-S2-01 · Lista reală de licitații (tab-uri și paginare)**
-  - **Ce:** `GET /api/auctions?status=…&page=…&size=12&sort=…` și paginarea din `page.number` / `page.totalPages`.
-  - **Gata când:** US-03 e acceptată (stările de încărcare, listă goală și eroare sunt incluse).
-  - **Depinde de:** K-S1-04.
-  - **Etichete:** `area:frontend` `type:feature` `priority:must`
-- [ ] **A-S2-02 · Pagina de detalii (statică)**
-  - **Ce:** galeria de fotografii, descrierea, prețurile, istoricul ofertelor (`GET /api/bids/auction/{id}`) și cronometrul calculat cu `serverTime` (§7.3).
-  - **Gata când:** US-04 e acceptată.
-  - **Depinde de:** K-S1-04, M-S1-03.
-  - **Etichete:** `area:frontend` `type:feature` `priority:must`
-- [ ] **A-S2-03 · Formularul de creare și încărcarea fotografiilor**
-  - **Ce:**
-    - formularul, cu validări (start < end, durata maximă 7 zile);
-    - `POST /api/auctions`, apoi `POST /api/auctions/{id}/photos` (`FormData` cu câmpul `files`);
-    - previzualizarea fotografiilor.
-  - **Gata când:** US-05 și US-06 sunt acceptate.
-  - **Depinde de:** K-S1-03, K-S2-04.
-  - **Etichete:** `area:frontend` `type:feature` `priority:must`
-- [ ] **A-S2-04 · Pagina portofelului**
-  - **Ce:** soldul, suma rezervată și suma disponibilă, istoricul paginat și formularul de alimentare.
-  - **Gata când:** US-13 și US-14 sunt acceptate.
-  - **Depinde de:** D-S2-04.
-  - **Etichete:** `area:frontend` `type:feature` `priority:must`
-- [ ] **A-S2-05 · Raport Tehnic: capitolele 1 și 5**
-  - **Ce:** revizuiești `01-descrierea-aplicatiei.md` și `05-cazuri-de-utilizare.md`.
-  - **Gata când:** cap. 1 e pe `develop` până pe 20.11, iar cap. 5 până pe 24.11.
-  - **Depinde de:** A-S1-01.
-  - **Etichete:** `area:docs` `type:docs` `priority:must`
+Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a simplificat ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)), iar sarcinile rămase s-au rescris mai jos, pentru S3 și S4. Issues-urile vechi s-au închis cu trimitere la ADR-005. Diagrama use case și capitolele tale din Raport sunt gata.
 
 ### S3 · Timp real & integrare (07.12–20.12)
 
-- [ ] **A-S3-01 · Conexiunea STOMP și abonarea la licitație**
-  - **Ce:** `src/api/realtime.ts` (§7.3); te abonezi la `/topic/auctions/{id}` pe pagina licitației și te deconectezi la ieșire (cleanup în `useEffect`).
-  - **Gata când:** în două browsere, o ofertă apare în celălalt în cel mult 1 secundă.
-  - **Depinde de:** R-S1-02, M-S2-03.
-  - **Etichete:** `area:frontend` `type:feature` `priority:must`
-- [ ] **A-S3-02 · Istoric live și cronometru sincronizat**
-  - **Ce:** `BID_PLACED` actualizează prețul, lista și sfârșitul (inclusiv la prelungire); `AUCTION_ENDED` afișează câștigătorul; offset-ul se recalculează din fiecare `serverTime`.
-  - **Gata când:** US-09 și US-11 sunt acceptate, inclusiv testul cu ceasul calculatorului decalat cu 2 minute.
-  - **Depinde de:** A-S3-01.
-  - **Etichete:** `area:frontend` `type:feature` `priority:must`
-- [ ] **A-S3-03 · Formularul de ofertă și mesajele după `code`**
-  - **Ce:** suma minimă sugerată (`currentPrice + minIncrement`, sau `startingPrice` dacă nu există oferte) și mesaje pentru `BID_TOO_LOW`, `OWN_AUCTION`, `AUCTION_NOT_ACTIVE`, `INSUFFICIENT_FUNDS`.
-  - **Gata când:** US-07 și US-08 sunt acceptate.
-  - **Depinde de:** M-S2-01.
-  - **Etichete:** `area:frontend` `type:feature` `priority:must`
-- [ ] **A-S3-04 · Notificări toast pentru OUTBID, WON și SOLD**
-  - **Ce:** o conexiune autentificată (JWT în `connectHeaders`) pe toată aplicația, abonată la `/user/queue/notifications`; toast-uri cu link spre licitație.
-  - **Gata când:** US-10 și US-16 sunt acceptate.
-  - **Depinde de:** R-S2-01, K-S3-02.
-  - **Etichete:** `area:frontend` `type:feature` `priority:should`
-- [ ] **A-S3-05 · Build-ul de producție în Docker (cu R)**
-  - **Ce:** verifici `frontend/Dockerfile` și `nginx.conf` (fallback SPA, proxy `/api` și `/ws`) pe <http://localhost:3000>.
-  - **Gata când:** toate paginile, inclusiv refresh pe `/auctions/5`, merg din containerul nginx.
+- [ ] **A-S3-01 · Revizuiește backlog-ul actualizat și prioritizează S3**
+  - **Ce:** verifici componentele și sprinturile țintă puse pe 07.12 în `docs/product/backlog.md`, ajustezi criteriile de acceptanță dacă e nevoie și aduci prioritățile la sprint planning.
+  - **Gata când:** issues-urile `[US-nn]` au milestone-ul corect, iar echipa a acceptat ordinea la planning.
   - **Depinde de:** —
-  - **Etichete:** `area:frontend` `type:infra` `priority:must`
-- [ ] **A-S3-06 · Scenariul de demo (versiunea finală)**
-  - **Ce:** pașii exacți, conturile de test și datele inițiale (cu folderul Postman „Demo setup” al lui R).
-  - **Gata când:** echipa a rulat scenariul cap-coadă cel puțin o dată.
-  - **Depinde de:** R-S3-05.
   - **Etichete:** `area:docs` `type:docs` `priority:must`
+- [ ] **A-S3-02 · Structura aplicației: rute, AuthContext și clientul API**
+  - **Ce:**
+    - `AuthContext` (token și `user` cu `username`, persistate în `sessionStorage`), rute protejate cu întoarcere după login, meniul cu utilizatorul autentificat;
+    - `src/api/client.ts`: un singur wrapper peste `fetch`, cu `Authorization: Bearer`, parsare JSON, erorile ProblemDetail transformate în `ApiError` (`status`, `code`, `detail`) și logout la 401.
+  - **Gata când:** fără token, `/wallet` duce la `/login`, iar după login utilizatorul se întoarce la `/wallet`; toate apelurile trec prin wrapper.
+  - **Depinde de:** —
+  - **Etichete:** `area:frontend` `type:feature` `priority:must`
+- [ ] **A-S3-03 · Autentificare și înregistrare**
+  - **Ce:** formulare cu validare în client (aceleași reguli ca în contract) și apeluri reale prin gateway.
+  - **Gata când:** US-01 și US-02 sunt acceptate; erorile `USERNAME_TAKEN`, `EMAIL_TAKEN` și `INVALID_CREDENTIALS` sunt afișate clar.
+  - **Depinde de:** A-S3-02, D-S3-04.
+  - **Etichete:** `area:frontend` `type:feature` `priority:must`
+- [ ] **A-S3-04 · Lista și detaliile licitațiilor**
+  - **Ce:**
+    - lista cu tab-uri SCHEDULED / ACTIVE / ENDED și paginare (`GET /api/auctions`);
+    - pagina de detalii: galeria, descrierea, prețurile, istoricul ofertelor (`GET /api/bids/auction/{id}`) și cronometrul calculat cu `serverTime` (§7.3).
+  - **Gata când:** US-03 și US-04 sunt acceptate, inclusiv stările de încărcare, listă goală și eroare.
+  - **Depinde de:** K-S3-04, M-S3-03 (până atunci, date mock în forma din contract).
+  - **Etichete:** `area:frontend` `type:feature` `priority:must`
+- [ ] **A-S3-05 · Crearea licitației și fotografiile**
+  - **Ce:** formularul cu validări (start < sfârșit, durata maximă 7 zile), `POST /api/auctions`, apoi `POST /api/auctions/{id}/photos` (`FormData` cu câmpul `files`) și previzualizarea fotografiilor.
+  - **Gata când:** US-05 și US-06 sunt acceptate.
+  - **Depinde de:** K-S3-03, K-S3-05.
+  - **Etichete:** `area:frontend` `type:feature` `priority:must`
+- [ ] **A-S3-06 · Pagina live: STOMP, cronometru sincronizat și formularul de ofertă**
+  - **Ce:**
+    - `src/api/realtime.ts` (§7.3): abonarea la `/topic/auctions/{id}`, cu deconectare la ieșire (cleanup în `useEffect`);
+    - `BID_PLACED` actualizează prețul, istoricul și sfârșitul (inclusiv la prelungire); offset-ul se recalculează din fiecare `serverTime`;
+    - când cronometrul ajunge la zero, reîncarci detaliile prin REST (statusul devine `ENDED`);
+    - formularul cu suma minimă sugerată și mesajele pentru `BID_TOO_LOW`, `OWN_AUCTION`, `AUCTION_NOT_ACTIVE`, `INSUFFICIENT_FUNDS`.
+  - **Gata când:** US-07, US-08, US-09 și US-11 sunt acceptate; în două browsere, o ofertă apare în celălalt în cel mult o secundă.
+  - **Depinde de:** M-S3-04, R-S3-04.
+  - **Etichete:** `area:frontend` `type:feature` `priority:must`
+- [ ] **A-S3-07 · Pagina portofelului**
+  - **Ce:** soldul, suma rezervată și suma disponibilă, istoricul paginat și formularul de alimentare.
+  - **Gata când:** US-13 și US-14 sunt acceptate.
+  - **Depinde de:** D-S3-05.
+  - **Etichete:** `area:frontend` `type:feature` `priority:must`
 
 ### S4 · Cloud & final (04.01–17.01)
 
-- [ ] **A-S4-01 · Finisare: stări de încărcare, gol și eroare; responsive**
-  - **Ce:** fiecare pagină are stările de încărcare, listă goală și eroare; layout-ul funcționează pe telefon (360 px).
-  - **Gata când:** o verificare completă pe desktop și pe mobil nu găsește pagini „rupte”.
+- [ ] **A-S4-01 · Sfârșitul licitației și notificările private**
+  - **Ce:**
+    - `AUCTION_ENDED` pe pagina live afișează câștigătorul și prețul final;
+    - o singură conexiune autentificată (JWT în `connectHeaders`), în layout, abonată la `/user/queue/notifications`;
+    - toast-uri cu link spre licitație pentru `OUTBID`, `AUCTION_WON` și `AUCTION_SOLD`.
+  - **Gata când:** US-10, US-12 și US-16 sunt acceptate.
+  - **Depinde de:** R-S4-01.
+  - **Etichete:** `area:frontend` `type:feature` `priority:should`
+- [ ] **A-S4-02 · Licitațiile și ofertele mele**
+  - **Ce:** o pagină cu două tab-uri: `GET /api/auctions/mine` și `GET /api/bids/mine`, paginat.
+  - **Gata când:** US-15 e acceptată.
+  - **Depinde de:** K-S3-03, M-S4-02.
+  - **Etichete:** `area:frontend` `type:feature` `priority:should`
+- [ ] **A-S4-03 · Finisare și build-ul de producție**
+  - **Ce:** fiecare pagină are stările de încărcare, gol și eroare; layout-ul funcționează pe telefon (360 px); verifici cu R `frontend/Dockerfile` și `nginx.conf` (fallback SPA, proxy `/api` și `/ws`) pe <http://localhost:3000>.
+  - **Gata când:** toate paginile, inclusiv refresh pe `/auctions/5`, merg din containerul nginx, pe desktop și pe mobil.
   - **Depinde de:** —
   - **Etichete:** `area:frontend` `type:feature` `priority:should`
-- [ ] **A-S4-02 · Testarea de acceptanță a tuturor poveștilor**
-  - **Ce:** parcurgi criteriile fiecărei povești Must și Should în mediul din cloud și închizi sau redeschizi issues-urile.
-  - **Gata când:** toate poveștile Must sunt acceptate.
-  - **Depinde de:** R-S4-01.
-  - **Etichete:** `area:docs` `type:story` `priority:must`
-- [ ] **A-S4-03 · Repetiția demo-ului**
-  - **Ce:** două repetiții complete cu timp măsurat, plus un plan B (video înregistrat) dacă rețeaua cade.
-  - **Gata când:** demo-ul încape în timpul alocat, iar video-ul de rezervă există.
-  - **Depinde de:** A-S3-06.
+- [ ] **A-S4-04 · Scenariul de demo, acceptanța și repetiția**
+  - **Ce:**
+    - pașii exacți ai demo-ului cu două browsere, conturile de test și datele inițiale (cu folderul Postman „Demo setup” al lui R);
+    - parcurgi criteriile tuturor poveștilor Must și Should în mediul din cloud și închizi sau redeschizi issues-urile;
+    - două repetiții cronometrate și un video de rezervă, dacă rețeaua cade.
+  - **Gata când:** toate poveștile Must sunt acceptate, iar demo-ul încape în timpul alocat.
+  - **Depinde de:** R-S4-05.
   - **Etichete:** `area:docs` `type:docs` `priority:must`
 
 ## 7. Specificație tehnică
@@ -290,22 +241,20 @@ export function remainingMs(endTime: string, offsetMs: number): number {
 | D | login, register, portofel, gateway cu JWT | date mock + un token fals în `AuthContext` |
 | K | listele, detaliile, crearea, fotografiile | date mock în forma din contract |
 | M | ofertele, istoricul | mock + formularul care afișează erorile simulate |
-| R | WebSocket-ul și notificările | `tools/ws-test.html` + evenimente trimise din Postman |
+| R | WebSocket-ul prin gateway și notificările | `tools/ws-test.html` + oferte plasate din Postman |
 
 | Așteaptă de la tine | Ce | Când |
 |---|---|---|
 | echipa | prioritățile fiecărui sprint, acceptanța poveștilor | la fiecare sprint |
-| toți | diagrama use case | S1 (Ședințele 4–5) |
-| D | scenariul de demo | S3–S4 |
+| D | scenariul de demo | S4 |
 
 ## 9. Documentație
 
 | Ce | Fișier | Termen |
 |---|---|---|
-| Diagrama use case | `docs/uml/use-case.puml` | S1 (Ședințele 4–5) |
-| Raport cap. 1 (descrierea aplicației) | `docs/raport-tehnic/src/01-descrierea-aplicatiei.md` | 20.11 |
-| Raport cap. 5 (cazuri de utilizare) | `docs/raport-tehnic/src/05-cazuri-de-utilizare.md` | 24.11 |
-| Backlog-ul și scenariul de demo | `docs/product/backlog.md` | continuu / S3 |
+| Backlog-ul (componente, sprinturi țintă, criterii) | `docs/product/backlog.md` | prima zi din S3, apoi continuu |
+| Diagrama use case (la schimbări de produs) | `docs/uml/use-case.puml` | la schimbări |
+| Scenariul de demo | `docs/product/` | S4 |
 
 ## 10. Git zilnic
 

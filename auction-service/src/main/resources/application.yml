@@ -42,7 +42,14 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  # Sent in the X-Internal-Key header of the WalletClient calls to user-service.
   internal-api-key: ${INTERNAL_API_KEY:dev-only-internal-api-key}
+  jwt:
+    # HS256 secret shared with user-service and the api-gateway; used only for the JWT of the STOMP CONNECT frame.
+    secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+  websocket:
+    # Comma-separated origin patterns allowed to open ws://.../ws (front-end dev, nginx, cloud domain).
+    allowed-origin-patterns: ${WS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*,http://127.0.0.1:*}
   # Photos are stored under random UUID names; in Docker this is the "auction-uploads" volume.
   upload-dir: ${UPLOAD_DIR:./uploads}
   scheduling:
@@ -52,6 +59,5 @@ app:
     extension: 30s
   clients:
     user-service-url: ${USER_SERVICE_URL:http://localhost:8081}
-    notification-service-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
     connect-timeout: 2s
     read-timeout: 5s

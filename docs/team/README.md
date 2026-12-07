@@ -5,10 +5,10 @@ Pagina comună a echipei. **Ghidul tău personal** este în `docs/team/<ID>.md`.
 | ID | Membru | Rol | Componente | Ramură | Ghid |
 |---|---|---|---|---|---|
 | D | Pilat David Sebastian | Project Manager | `user-service`, `api-gateway` | `d/user-gateway` | [D.md](D.md) |
-| M | Mituleci Tudor | Technical Lead | `bidding-service`, contracte, arhitectură | `m/bidding` | [M.md](M.md) |
-| K | Kubanda Andrei | Scrum Master | `auction-service`, baza de date | `k/auction` | [K.md](K.md) |
+| M | Mituleci Tudor | Technical Lead | modulul `bid` din `auction-service`, contracte, arhitectură | `m/bidding` | [M.md](M.md) |
+| K | Kubanda Andrei | Scrum Master | `auction-service` (modulul `auction` + fișierele comune), baza de date | `k/auction` | [K.md](K.md) |
 | A | Nicolescu Andreas | Product Owner | `frontend`, backlog | `a/frontend` | [A.md](A.md) |
-| R | Luncașu Răzvan | DevOps Engineer | `notification-service`, Docker, CI/CD, cloud, Postman | `r/devops` | [R.md](R.md) |
+| R | Luncașu Răzvan | DevOps Engineer | modulul `live` din `auction-service`, Docker, CI/CD, cloud, Postman | `r/devops` | [R.md](R.md) |
 
 ## Ce citești și când
 
@@ -37,7 +37,7 @@ Repository-ul are multă documentație, dar **nu trebuie citită toată**. Cite�
 
 **Nu trebuie citite:** `CLAUDE.md` și `AGENTS.md` (instrucțiuni pentru asistenții AI) și README-urile din `tools/` și `scripts/` (unelte folosite de D).
 
-**Sursa de adevăr:** arhitectura și baza de date apar și în Raportul Tehnic. După predarea din 30.11 se actualizează doar [architecture.md](../architecture.md) și [database/README.md](../database/README.md); Raportul rămâne versiunea predată.
+**Sursa de adevăr:** arhitectura și baza de date apar și în Raportul Tehnic. Pe 07.12 Raportul s-a revizuit pentru arhitectura simplificată ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)); de acum se actualizează doar [architecture.md](../architecture.md) și [database/README.md](../database/README.md), iar Raportul rămâne versiunea predată.
 
 ## 1. Cine răspunde de ce
 
@@ -50,10 +50,10 @@ R = execută, A = răspunde și aprobă, C = consultat, I = informat.
 | Backlog, user stories, acceptanță | C | C | C | A/R | I |
 | Ceremonii Scrum, board | C | I | A/R | C | I |
 | user-service, api-gateway | R | A | I | C | I |
-| auction-service, designul bazei de date | C | A | R | I | I |
-| bidding-service | C | A/R | C | I | I |
+| auction-service (modulul `auction`), designul bazei de date | C | A | R | I | I |
+| auction-service (modulul `bid`) | C | A/R | C | I | I |
 | frontend | I | A | I | R | I |
-| notification-service, Docker, CI/CD, cloud, Postman | C | A | I | I | R |
+| auction-service (modulul `live`), Docker, CI/CD, cloud, Postman | C | A | I | I | R |
 | Raport Tehnic | A/R | R | R | R | R |
 
 ## 2. Strategia de ramuri
@@ -70,7 +70,7 @@ gitGraph
   merge d/user-gateway id: "PR #12"
   checkout m/bidding
   merge develop id: "sync develop"
-  commit id: "feat(bidding): place bid"
+  commit id: "feat(bid): place bid"
   checkout develop
   merge m/bidding id: "PR #15"
   checkout main
@@ -89,9 +89,9 @@ gitGraph
 | S0 Setup | 28.10–08.11.2026 | toți rulează stack-ul local; rolurile și tema sunt prezentate | Ședința 3 (02/09.11); tema în Excel până la **09.11** |
 | S1 Design & fundații | 09.11–22.11.2026 | diagramele use case și de clase; designul bazei de date; contractele v1 înghețate; entități și CRUD; autentificare + JWT la gateway | Ședințele 4–5 |
 | S2 Fluxuri de bază | 23.11–06.12.2026 | licitații, ciclul de viață, licitare cu rezervări, difuzare WebSocket, stack complet în Compose, CI verde | **Raport Tehnic 30.11** (intern 27.11) |
-| S3 Timp real & integrare | 07.12–20.12.2026 | anti-sniping, închidere + decontare, notificări, pagina live, Postman complet | Ședințele 6–7: prezentarea stadiului |
+| S3 Timp real & integrare | 07.12–20.12.2026 | arhitectura simplificată ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)); autentificare pe `users`/`authorities` + JWT, portofel, licitații, oferte cu anti-sniping, difuzare live, paginile front-end | Ședințele 6–7: prezentarea stadiului; Raportul Tehnic revizuit |
 | — | 21.12.2026–03.01.2027 | vacanță (tampon opțional) | — |
-| S4 Cloud & final | 04.01–17.01.2027 | implementare în cloud + CD, teste, demo | prezentarea finală |
+| S4 Cloud & final | 04.01–17.01.2027 | decontare, notificări private, test de concurență, Postman în CI, cloud + CD, demo | prezentarea finală |
 
 ## 4. Întâlniri și comunicare
 
@@ -124,7 +124,7 @@ gitGraph
 
 | Risc | Probabilitate / impact | Măsuri | Responsabil |
 |---|---|---|---|
-| Integrare târzie (serviciile merg separat, nu împreună) | mare / mare | contracte înghețate în S1, profil `stub`, zi de integrare în fiecare sprint, CI pe fiecare push | M |
+| Integrare târzie (modulele și serviciile merg separat, nu împreună) | mare / mare | contracte v2, profil `stub`, zi de integrare în fiecare sprint, CI pe fiecare push | M |
 | Erori de concurență la licitare (doi lideri, bani rezervați greșit) | medie / mare | lock pesimist, `UQ (auction_id, amount)`, test cu 50 de oferte paralele | M |
 | Docker pe Windows (memorie, WSL2, porturi) | mare / medie | `.wslconfig`, `mem_limit`, secțiunea de depanare de mai jos, R ca prim suport | R |
 | Limitele mediului de cloud | medie / medie | prima implementare încă din S3, imagini JRE, un singur MySQL | R |
@@ -171,7 +171,7 @@ gitGraph
 
 **Flyway: „Validate failed: Migration checksum mismatch”**
 - **Cauza:** cineva a modificat un `V1__init.sql` deja aplicat la tine.
-- **Rezolvarea:** până la 30.11, resetează baza cu `docker compose down -v`, apoi `docker compose up -d`. După 30.11 se scriu doar migrații noi, `V2__…`.
+- **Rezolvarea:** resetează baza cu `docker compose down -v`, apoi `docker compose up -d`. Fișierele `V1__init.sql` s-au rescris o singură dată, pe 07.12 (ADR-005); de acum se scriu doar migrații noi, `V2__…`.
 
 **Vrei să pornești de la zero**
 - **Comanda:** `docker compose down -v` (șterge baza de date și fotografiile), apoi `docker compose up -d --build`.

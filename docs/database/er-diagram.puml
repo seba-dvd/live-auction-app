@@ -1,89 +1,109 @@
 @startuml er-diagram
 !pragma layout smetana
 !include ../uml/_style.puml
-hide circle
-hide empty members
-title Structura bazei de date — vedere de ansamblu (database-per-service)\n<size:11>responsabil: K. Linie continuă = cheie străină; linie punctată = referință logică între scheme (fără FK)</size>
+!include ../uml/_er-style.puml
+title Structura bazei de date: toate tabelele și relațiile\n<size:11>o instanță MySQL 8.4, câte o schemă pentru fiecare microserviciu</size>
 
 package "user_db (user-service)" {
   entity "users" as users {
-    * id <<PK>>
-    --
-    username, email, password_hash,
-    display_name, role, created_at
+    $pk("username", "VARCHAR(50)")
+    $col("password", "VARCHAR(500)")
+    $col("enabled", "TINYINT(1)")
+  }
+  entity "authorities" as authorities {
+    $fk("username", "VARCHAR(45)")
+    $col("authority", "VARCHAR(45)")
+  }
+  entity "user_profiles" as profiles {
+    $pk("username", "VARCHAR(50)")
+    $col("email", "VARCHAR(254)")
+    $col("display_name", "VARCHAR(60)")
+    $col("created_at", "DATETIME(6)")
   }
   entity "wallets" as wallets {
-    * id <<PK>>
-    --
-    * user_id <<FK>>
-    balance, reserved, version
+    $pk("id", "BIGINT")
+    $fk("username", "VARCHAR(50)")
+    $col("balance", "BIGINT")
+    $col("reserved", "BIGINT")
+    $col("version", "BIGINT")
+    $col("updated_at", "DATETIME(6)")
   }
   entity "wallet_reservations" as reservations {
-    * id <<PK>>
-    --
-    * wallet_id <<FK>>
-    auction_id, amount
+    $pk("id", "BIGINT")
+    $fk("wallet_id", "BIGINT")
+    $ref("auction_id", "BIGINT")
+    $col("amount", "BIGINT")
+    $col("created_at", "DATETIME(6)")
+    $col("updated_at", "DATETIME(6)")
   }
   entity "wallet_transactions" as transactions {
-    * id <<PK>>
-    --
-    * wallet_id <<FK>>
-    type, amount, auction_id
+    $pk("id", "BIGINT")
+    $fk("wallet_id", "BIGINT")
+    $col("type", "VARCHAR(20)")
+    $col("amount", "BIGINT")
+    $refnul("auction_id", "BIGINT")
+    $col("created_at", "DATETIME(6)")
   }
   entity "wallet_settlements" as settlements {
-    * auction_id <<PK>>
-    --
-    winner_id <<FK>>, seller_id <<FK>>, amount
+    $pk("auction_id", "BIGINT")
+    $fknul("winner_username", "VARCHAR(50)")
+    $fk("seller_username", "VARCHAR(50)")
+    $nul("amount", "BIGINT")
+    $col("created_at", "DATETIME(6)")
   }
 }
 
 package "auction_db (auction-service)" {
-  entity "items" as items {
-    * id <<PK>>
-    --
-    seller_id, title, description
-  }
-  entity "item_photos" as photos {
-    * id <<PK>>
-    --
-    * item_id <<FK>>
-    filename, position
-  }
   entity "auctions" as auctions {
-    * id <<PK>>
-    --
-    * item_id <<FK>>
-    seller_id, highest_bidder_id, winner_id,
-    current_price, end_time, status, ...
+    $pk("id", "BIGINT")
+    $ref("seller_username", "VARCHAR(50)")
+    $col("title", "VARCHAR(120)")
+    $col("description", "VARCHAR(2000)")
+    $col("starting_price", "BIGINT")
+    $col("min_increment", "BIGINT")
+    $col("current_price", "BIGINT")
+    $refnul("highest_bidder_username", "VARCHAR(50)")
+    $col("bid_count", "INT")
+    $col("start_time", "DATETIME(6)")
+    $col("end_time", "DATETIME(6)")
+    $col("original_end_time", "DATETIME(6)")
+    $col("extension_count", "INT")
+    $col("status", "VARCHAR(20)")
+    $refnul("winner_username", "VARCHAR(50)")
+    $nul("final_price", "BIGINT")
+    $col("settlement_status", "VARCHAR(20)")
+    $col("created_at", "DATETIME(6)")
   }
-}
-
-package "bidding_db (bidding-service)" {
-  entity "auction_bid_state" as state {
-    * auction_id <<PK>>
-    --
-    highest_amount, highest_bidder_id, bid_count
+  entity "auction_photos" as photos {
+    $pk("id", "BIGINT")
+    $fk("auction_id", "BIGINT")
+    $col("filename", "VARCHAR(64)")
+    $col("position", "INT")
   }
   entity "bids" as bids {
-    * id <<PK>>
-    --
-    auction_id, bidder_id, amount, created_at
+    $pk("id", "BIGINT")
+    $fk("auction_id", "BIGINT")
+    $ref("bidder_username", "VARCHAR(50)")
+    $col("amount", "BIGINT")
+    $col("created_at", "DATETIME(6)")
   }
 }
 
+' Foreign keys inside a schema.
+users ||--|{ authorities
+users ||--|| profiles
 users ||--|| wallets
 wallets ||--o{ reservations
 wallets ||--o{ transactions
-users |o--o{ settlements
-items ||--o{ photos
-items ||--|| auctions
-state ||..o{ bids
+users ||--o{ settlements : seller
+users |o--o{ settlements : winner
+auctions ||--o{ photos
+auctions ||--o{ bids
 
-auctions }o..|| users : seller_id,\nhighest_bidder_id, winner_id
-items }o..|| users : seller_id
-bids }o..|| auctions : auction_id
-bids }o..|| users : bidder_id
-state |o..|| auctions : auction_id
-reservations }o..|| auctions : auction_id
-settlements |o..|| auctions : auction_id
+' Logical references between the two schemas (no foreign key).
+users ||-[#7d3c98,dashed]-o{ auctions : seller_username
+users ||-[#7d3c98,dashed]-o{ bids : bidder_username
+auctions ||-[#7d3c98,dashed]-o{ reservations : auction_id
+
+$legend()
 @enduml

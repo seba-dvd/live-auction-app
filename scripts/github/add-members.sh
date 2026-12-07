@@ -31,9 +31,9 @@ done
 cat <<EOF
 
 CODEOWNERS lines to enable (open a PR that edits .github/CODEOWNERS and $ENV_FILE):
-  /bidding-service/  /docs/api-contracts.md  /docs/architecture.md  /docs/decisions/  /docs/uml/   -> @${M:-<M>}
-  /auction-service/  /docs/database/                                                            -> @${K:-<K>}
-  /frontend/  /docs/product/                                                                    -> @${A:-<A>}
-  /notification-service/  /db/  /docker-compose*.yml  /.github/  /postman/  /tools/ws-test.html -> @${R:-<R>}
+  /docs/api-contracts.md  /docs/architecture.md  /docs/decisions/  /docs/uml/  /auction-service/**/bid/  -> @${M:-<M>}
+  /auction-service/  /docs/database/  /auction-service/**/client/ (with M)                        -> @${K:-<K>}
+  /frontend/  /docs/product/                                                                      -> @${A:-<A>}
+  /auction-service/**/live/  /db/  /docker-compose*.yml  /.github/  /postman/  /tools/ws-test.html -> @${R:-<R>}
 Invitations sent now: $invited. When accepted, run: bash scripts/github/assign-issues.sh
 EOF
