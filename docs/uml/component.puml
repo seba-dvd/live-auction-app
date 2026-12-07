@@ -1,42 +1,35 @@
 @startuml component
 !pragma layout smetana
 !include _style.puml
-title Diagrama de componente: Live Auction App\n<size:11>api-gateway și două microservicii; o instanță MySQL, cu câte o schemă pentru fiecare serviciu</size>
+title Diagrama de componente: Live Auction App\n<size:11>api-gateway și două microservicii, în Docker Compose; o instanță MySQL, cu câte o schemă pentru fiecare serviciu</size>
 
-node "Browser" {
-  [SPA React\n(Vite, TypeScript)] as SPA
-}
-
-package "Docker Compose: rețeaua auction-net" {
-  [frontend\nnginx (publicat :3000)] as WEB
-  [api-gateway :8080\nSpring Cloud Gateway WebFlux\nvalidare JWT, CORS] as GW
-  [user-service :8081\nautentificare (users, authorities),\nprofil, portofel, decontare] as US
+package "Docker Compose" {
+  [frontend :3000\nReact, servit de nginx] as WEB
+  [api-gateway :8080\nrutare, validare JWT, CORS] as GW
   component "auction-service :8082" as AS {
     [auction\nlicitații, fotografii,\nplanificator] as M_AUC
     [bid\noferte, anti-sniping] as M_BID
     [live\nSTOMP /ws] as M_LIVE
     [client\nWalletClient] as M_CLI
   }
+  [user-service :8081\nconturi (users, authorities),\nprofil, portofel, decontare] as US
   database "MySQL 8.4" as DB {
-    [user_db] as UDB
     [auction_db] as ADB
+    [user_db] as UDB
   }
-  folder "volum auction-uploads" as UP
 }
 
-SPA --> WEB : HTTP /api, WebSocket /ws
-WEB --> GW : proxy /api, /ws
-GW --> US : REST /api/auth, /api/users, /api/wallet
-GW --> M_AUC : REST /api/auctions
-GW --> M_BID : REST /api/bids
-GW --> M_LIVE : WebSocket /ws
+WEB -right-> GW : REST /api\nWebSocket /ws
+GW --> M_AUC : /api/auctions
+GW --> M_BID : /api/bids
+GW --> M_LIVE : /ws
+GW --> US : /api/auth, /api/users, /api/wallet
 M_BID --> M_CLI
 M_AUC --> M_CLI
-M_CLI --> US : REST /internal/wallet/**
-M_BID ..> M_LIVE : evenimente Spring\n(după commit)
-M_AUC ..> M_LIVE : evenimente Spring\n(după commit)
+M_CLI -right-> US : REST /internal/wallet/**\n(X-Internal-Key)
+M_BID ..> M_LIVE : evenimente\ndupă commit
+M_AUC ..> M_LIVE : evenimente\ndupă commit
 US --> UDB : JDBC
 M_AUC --> ADB : JDBC
 M_BID --> ADB : JDBC
-M_AUC --> UP : fișiere imagine
 @enduml

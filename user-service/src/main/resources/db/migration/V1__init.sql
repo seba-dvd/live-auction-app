@@ -1,8 +1,8 @@
--- user_db: accounts (Spring Security users + authorities), wallets, reservations, transactions, settlements.
+-- user_db: accounts (Spring Security users + authorities), profiles, wallets, reservations, transactions, settlements.
 -- Owner: D (design reviewed by K, see docs/database/README.md). Baseline of the simplified architecture
 -- (ADR-005, 07.12.2026): from now on, only new V<n>__*.sql files.
--- users + authorities follow the standard Spring Security JDBC schema used by JdbcUserDetailsManager
--- (course 4, slide 17). username is the primary key and the user's identity everywhere: JWT sub, X-User-Name,
+-- users + authorities are exactly the Spring Security JDBC tables of course 4, slide 17 (same columns and types),
+-- read by JdbcUserDetailsManager; the application's own account data lives in user_profiles (1:1). username is the primary key and the user's identity everywhere: JWT sub, X-User-Name,
 -- the other tables here and the *_username columns of auction_db.
 -- Conventions: InnoDB, utf8mb4, BIGINT AUTO_INCREMENT ids, DATETIME(6) instants stored in UTC, coins as BIGINT.
 
@@ -10,20 +10,28 @@ CREATE TABLE users (
     username     VARCHAR(50)  NOT NULL, -- validated as ^[a-zA-Z0-9_.-]{3,30}$ and never changed
     password     VARCHAR(500) NOT NULL, -- BCrypt hash, never the plain password
     enabled      TINYINT(1)   NOT NULL DEFAULT 1,
-    email        VARCHAR(254) NOT NULL,
-    display_name VARCHAR(60)  NOT NULL,
-    created_at   DATETIME(6)  NOT NULL,
-    CONSTRAINT pk_users PRIMARY KEY (username),
-    CONSTRAINT uq_users_email UNIQUE (email)
+    CONSTRAINT pk_users PRIMARY KEY (username)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 -- One row per role of a user (1 user - n authorities). Every user has at least ROLE_USER.
+-- VARCHAR(45) as on the slide; usernames are at most 30 characters, so they always fit.
 CREATE TABLE authorities (
-    username  VARCHAR(50) NOT NULL,
-    authority VARCHAR(50) NOT NULL,
+    username  VARCHAR(45) NOT NULL,
+    authority VARCHAR(45) NOT NULL,
     CONSTRAINT uq_authorities_username_authority UNIQUE (username, authority),
     CONSTRAINT fk_authorities_users FOREIGN KEY (username) REFERENCES users (username),
     CONSTRAINT ck_authorities_authority CHECK (authority IN ('ROLE_USER', 'ROLE_ADMIN'))
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- The account data that Spring Security does not need (1 user - 1 profile).
+CREATE TABLE user_profiles (
+    username     VARCHAR(50)  NOT NULL,
+    email        VARCHAR(254) NOT NULL,
+    display_name VARCHAR(60)  NOT NULL,
+    created_at   DATETIME(6)  NOT NULL,
+    CONSTRAINT pk_user_profiles PRIMARY KEY (username),
+    CONSTRAINT uq_user_profiles_email UNIQUE (email),
+    CONSTRAINT fk_user_profiles_users FOREIGN KEY (username) REFERENCES users (username)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE wallets (

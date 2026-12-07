@@ -45,7 +45,7 @@ Acest document este **sursa unică de adevăr** pentru endpoint-uri, payload-uri
 
 ### 2.1 Utilizatori, roluri și JWT
 
-- **Tabele:** conturile stau în `users` (`username`, `password`, `enabled`, plus `email`, `display_name`, `created_at`), iar rolurile în `authorities` (`username`, `authority`), exact ca în schema JDBC standard din Spring Security. Roluri: `ROLE_USER` (toți utilizatorii) și `ROLE_ADMIN`.
+- **Tabele:** conturile stau în `users` (`username`, `password`, `enabled`), iar rolurile în `authorities` (`username`, `authority`), exact ca în schema JDBC standard din Spring Security (Lecția 4, slide 17). `email`, `display_name` și `created_at` stau în `user_profiles` (1:1 cu `users`). Roluri: `ROLE_USER` (toți utilizatorii) și `ROLE_ADMIN`.
 - **Login:** user-service autentifică cererea cu `DaoAuthenticationProvider` peste `JdbcUserDetailsManager` și `BCryptPasswordEncoder`, apoi emite un JWT semnat **HS256**. Secretul este `JWT_SECRET`, de minimum 32 de octeți, partajat cu api-gateway și auction-service. Valabilitatea este de **60 de minute**.
 - **Claims:**
 

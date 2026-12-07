@@ -3,7 +3,7 @@
 !include _style.puml
 hide circle
 skinparam ClassHeaderBackgroundColor #dbe7f3
-title user-service: clasele aplicației (responsabil: D)\n<size:11>entitățile User, Authority, Wallet etc. sunt în diagrama modelului de domeniu</size>
+title user-service: clasele aplicației (responsabil: D)\n<size:11>entitățile User, Authority, UserProfile, Wallet etc. sunt în diagrama modelului de domeniu</size>
 
 package "controller" {
   class AuthController {

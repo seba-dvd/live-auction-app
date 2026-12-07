@@ -8,19 +8,24 @@ entity "users" as users {
   $pk("username", "VARCHAR(50)")
   $col("password", "VARCHAR(500)")
   $col("enabled", "TINYINT(1)")
+}
+
+entity "authorities" as authorities {
+  $fk("username", "VARCHAR(45)")
+  $col("authority", "VARCHAR(45)")
+  --
+  $idx("UNIQUE (username, authority)")
+  $idx("CHECK authority IN (ROLE_USER, ROLE_ADMIN)")
+}
+
+entity "user_profiles" as profiles {
+  $pk("username", "VARCHAR(50)")
   $col("email", "VARCHAR(254)")
   $col("display_name", "VARCHAR(60)")
   $col("created_at", "DATETIME(6)")
   --
-  $idx("UNIQUE uq_users_email (email)")
-}
-
-entity "authorities" as authorities {
-  $fk("username", "VARCHAR(50)")
-  $col("authority", "VARCHAR(50)")
-  --
-  $idx("UNIQUE (username, authority)")
-  $idx("CHECK authority IN (ROLE_USER, ROLE_ADMIN)")
+  $idx("FK username → users.username")
+  $idx("UNIQUE uq_user_profiles_email (email)")
 }
 
 entity "wallets" as wallets {
@@ -72,6 +77,7 @@ entity "wallet_settlements" as settlements {
 }
 
 users ||--|{ authorities
+users ||--|| profiles
 users ||--|| wallets
 wallets ||--o{ reservations
 wallets ||--o{ transactions

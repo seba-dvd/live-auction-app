@@ -42,7 +42,7 @@
 1. **Servicii:** api-gateway (D), user-service (D) și auction-service, cu modulele `auction` (K), `bid` (M), `live` (R) și `client` (K și M). Se șterg bidding-service, notification-service și schema `bidding_db`.
 2. **Conturi:**
    - se folosește schema JDBC standard Spring Security, `users(username PK, password, enabled)` și `authorities(username, authority)`, prin `JdbcUserDetailsManager`;
-   - în `users` se adaugă doar coloanele aplicației: `email`, `display_name`, `created_at`.
+   - `users` și `authorities` au exact coloanele și tipurile din slide; `email`, `display_name` și `created_at` stau în `user_profiles` (1:1 cu `users`). Decizie din 07.12.2026, după merge-ul #156: V1 din user-service s-a rescris încă o dată, în aceeași zi, înainte ca cineva să aibă date sau entități pe el.
 3. **Identitate:** `username` identifică utilizatorul peste tot:
    - cheia primară din `users` și `sub` din JWT;
    - header-ul `X-User-Name` (dispare `X-User-Id`);

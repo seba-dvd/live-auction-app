@@ -12,7 +12,7 @@
   },
   {
     "title": "[D-S3-02] Entitățile User, Wallet, WalletTransaction și repository-urile",
-    "body": "- **Ce:**\n  - `User` pe tabelul `users`: `@Id String username`, `password` (hash BCrypt), `boolean enabled`, `email`, `displayName`, `createdAt`;\n  - rolurile din `authorities`, ca `@ElementCollection` pe `User` (§7.3), cu valorile exacte `ROLE_USER` și `ROLE_ADMIN` (CHECK-ul din `V1__init.sql` le cere așa);\n  - `Wallet` (1:1 cu `User` prin `username`, cu `@Version`) și `WalletTransaction` cu enum-ul `TransactionType`;\n  - `UserRepository`, `WalletRepository` (cu `findByUsernameForUpdate`), `WalletTransactionRepository`.\n- **Gata când:** serviciul pornește pe MySQL din Compose cu `ddl-auto: validate`, iar `./mvnw -B verify` e verde.\n- **Depinde de:** —\n\n---\nResponsabil: **D** · Sprint: **S3** · Ghid: [docs/team/D.md](https://github.com/seba-dvd/live-auction-app/blob/develop/docs/team/D.md#6-plan-pe-sprinturi)",
+    "body": "- **Ce:**\n  - `User` pe tabelul `users`: `@Id String username`, `password` (hash BCrypt), `boolean enabled` (exact coloanele din Lecția 4, slide 17);\n  - `UserProfile` pe `user_profiles`: `@Id String username`, `email`, `displayName`, `createdAt` (1:1 cu `User`);\n  - rolurile din `authorities`, ca `@ElementCollection` pe `User` (§7.3), cu valorile exacte `ROLE_USER` și `ROLE_ADMIN` (CHECK-ul din `V1__init.sql` le cere așa);\n  - `Wallet` (1:1 cu `User` prin `username`, cu `@Version`) și `WalletTransaction` cu enum-ul `TransactionType`;\n  - `UserRepository`, `UserProfileRepository`, `WalletRepository` (cu `findByUsernameForUpdate`), `WalletTransactionRepository`.\n- **Gata când:** serviciul pornește pe MySQL din Compose cu `ddl-auto: validate`, iar `./mvnw -B verify` e verde.\n- **Depinde de:** —\n\n---\nResponsabil: **D** · Sprint: **S3** · Ghid: [docs/team/D.md](https://github.com/seba-dvd/live-auction-app/blob/develop/docs/team/D.md#6-plan-pe-sprinturi)",
     "labels": [
       "area:user",
       "owner:D",
@@ -23,7 +23,7 @@
   },
   {
     "title": "[D-S3-03] Înregistrare cont",
-    "body": "- **Ce:** `POST /api/auth/register`, într-o singură tranzacție:\n  - validare și hash BCrypt;\n  - verificarea unicității username-ului și a emailului;\n  - rândul din `users` și rolul `ROLE_USER` din `authorities`;\n  - portofelul cu 1000 de monede și tranzacția `SIGNUP_BONUS`.\n- **Gata când:** răspunde 201 cu `UserDto` și `Location: /api/users/{username}`, 409 `USERNAME_TAKEN` / `EMAIL_TAKEN` și 400 `VALIDATION_FAILED`; are teste unitare.\n- **Depinde de:** D-S3-02.\n\n---\nResponsabil: **D** · Sprint: **S3** · Ghid: [docs/team/D.md](https://github.com/seba-dvd/live-auction-app/blob/develop/docs/team/D.md#6-plan-pe-sprinturi)",
+    "body": "- **Ce:** `POST /api/auth/register`, într-o singură tranzacție:\n  - validare și hash BCrypt;\n  - verificarea unicității username-ului și a emailului;\n  - rândul din `users`, rolul `ROLE_USER` din `authorities` și profilul din `user_profiles`;\n  - portofelul cu 1000 de monede și tranzacția `SIGNUP_BONUS`.\n- **Gata când:** răspunde 201 cu `UserDto` și `Location: /api/users/{username}`, 409 `USERNAME_TAKEN` / `EMAIL_TAKEN` și 400 `VALIDATION_FAILED`; are teste unitare.\n- **Depinde de:** D-S3-02.\n\n---\nResponsabil: **D** · Sprint: **S3** · Ghid: [docs/team/D.md](https://github.com/seba-dvd/live-auction-app/blob/develop/docs/team/D.md#6-plan-pe-sprinturi)",
     "labels": [
       "area:user",
       "owner:D",
