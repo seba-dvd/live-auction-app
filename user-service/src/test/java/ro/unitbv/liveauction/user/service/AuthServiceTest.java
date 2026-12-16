@@ -17,8 +17,17 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.List;
+
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import ro.unitbv.liveauction.user.dto.LoginRequest;
+import ro.unitbv.liveauction.user.dto.LoginResponse;
 import ro.unitbv.liveauction.user.dto.RegisterRequest;
 import ro.unitbv.liveauction.user.dto.UserDto;
 import ro.unitbv.liveauction.user.entity.TransactionType;
@@ -43,13 +52,17 @@ class AuthServiceTest {
     @Mock WalletRepository walletRepository;
     @Mock WalletTransactionRepository transactionRepository;
     @Mock PasswordEncoder passwordEncoder;
+    @Mock AuthenticationManager authenticationManager;
+    @Mock JwtService jwtService;
+    @Mock UserService userService;
 
     AuthService service;
 
     @BeforeEach
     void setUp() {
         service = new AuthService(userRepository, profileRepository, walletRepository, transactionRepository,
-                passwordEncoder, Clock.fixed(NOW, ZoneOffset.UTC), 1000);
+                passwordEncoder, authenticationManager, jwtService, userService, Clock.fixed(NOW, ZoneOffset.UTC),
+                1000);
     }
 
     @Test
@@ -113,6 +126,46 @@ class AuthServiceTest {
         assertThatThrownBy(() -> service.register(request))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.VALIDATION_FAILED));
+    }
+
+    @Test
+    void loginIssuesTokenForTheStoredUsernameAndRoles() {
+        when(authenticationManager.authenticate(any())).thenReturn(UsernamePasswordAuthenticationToken.authenticated(
+                "ana.pop", null, AuthorityUtils.createAuthorityList("ROLE_USER", "ROLE_ADMIN")));
+        when(jwtService.issue("ana.pop", List.of("ROLE_ADMIN", "ROLE_USER")))
+                .thenReturn(new JwtService.IssuedToken("token", 3600));
+        UserDto user = new UserDto("ana.pop", "ana@example.com", "Ana", List.of("ROLE_ADMIN", "ROLE_USER"), NOW);
+        when(userService.getMe("ana.pop")).thenReturn(user);
+
+        LoginResponse response = service.login(new LoginRequest("ANA.POP", "parola-sigura-123"));
+
+        assertThat(response.accessToken()).isEqualTo("token");
+        assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.expiresIn()).isEqualTo(3600);
+        assertThat(response.user()).isEqualTo(user);
+    }
+
+    @Test
+    void loginFailuresAllGiveTheSameInvalidCredentials() {
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new BadCredentialsException("bad"))
+                .thenThrow(new DisabledException("disabled"));
+
+        ApiException wrongPassword = catchApi(() -> service.login(new LoginRequest("ana.pop", "wrong-password")));
+        ApiException disabled = catchApi(() -> service.login(new LoginRequest("ana.pop", "parola-sigura-123")));
+
+        assertThat(wrongPassword.getCode()).isEqualTo(ErrorCode.INVALID_CREDENTIALS);
+        assertThat(disabled.getCode()).isEqualTo(ErrorCode.INVALID_CREDENTIALS);
+        assertThat(disabled.getMessage()).isEqualTo(wrongPassword.getMessage());
+    }
+
+    private static ApiException catchApi(Runnable call) {
+        try {
+            call.run();
+        } catch (ApiException ex) {
+            return ex;
+        }
+        throw new AssertionError("expected an ApiException");
     }
 
     private static RegisterRequest request(String username, String email) {

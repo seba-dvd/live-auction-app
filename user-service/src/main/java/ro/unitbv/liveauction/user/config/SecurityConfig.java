@@ -1,31 +1,38 @@
 package ro.unitbv.liveauction.user.config;
 
+import java.nio.charset.StandardCharsets;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+import javax.sql.DataSource;
+
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.provisioning.JdbcUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * user-service does NOT authenticate HTTP requests itself: the api-gateway validates the JWT and forwards
  * {@code X-User-Name}. Spring Security is used here for the login on the standard {@code users} and
  * {@code authorities} tables (course 4, slide 17), for BCrypt and for the JWT encoder.
- * <p>
- * TODO(D) S3, see docs/team/D.md and ADR-005:
- * <ul>
- *   <li>a {@code JdbcUserDetailsManager} bean over the DataSource (default queries of the standard schema) and an
- *       {@code AuthenticationManager} with a {@code DaoAuthenticationProvider} that uses it and the BCrypt encoder;</li>
- *   <li>a {@code JwtEncoder} bean (Nimbus, HS256, secret {@code app.jwt.secret}): {@code sub} = username,
- *       {@code roles} = the authorities;</li>
- *   <li>protect {@code /internal/**} with a filter that checks {@code X-Internal-Key} against
- *       {@code app.internal-api-key} (401 ProblemDetail otherwise).</li>
- * </ul>
  */
 @Configuration
 public class SecurityConfig {
+
+    /** HS256 needs a key of at least 256 bits. */
+    static final int MIN_SECRET_BYTES = 32;
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -33,6 +40,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
                 .build();
@@ -41,5 +49,35 @@ public class SecurityConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    /**
+     * Reads accounts with the default queries of the standard schema:
+     * {@code select username,password,enabled from users where username = ?} and
+     * {@code select username,authority from authorities where username = ?}.
+     */
+    @Bean
+    JdbcUserDetailsManager userDetailsManager(DataSource dataSource) {
+        return new JdbcUserDetailsManager(dataSource);
+    }
+
+    /** Used by the login: checks the BCrypt hash and the {@code enabled} flag. */
+    @Bean
+    AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
+            PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService); // Security 7
+        provider.setPasswordEncoder(passwordEncoder);
+        return new ProviderManager(provider);
+    }
+
+    @Bean
+    JwtEncoder jwtEncoder(@Value("${app.jwt.secret}") String secret) {
+        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must have at least "
+                    + MIN_SECRET_BYTES + " bytes for HS256");
+        }
+        SecretKey key = new SecretKeySpec(bytes, "HmacSHA256");
+        return new NimbusJwtEncoder(new ImmutableSecret<>(key));
     }
 }

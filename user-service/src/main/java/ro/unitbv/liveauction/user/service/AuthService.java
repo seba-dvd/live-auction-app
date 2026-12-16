@@ -3,12 +3,20 @@ package ro.unitbv.liveauction.user.service;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ro.unitbv.liveauction.user.dto.LoginRequest;
+import ro.unitbv.liveauction.user.dto.LoginResponse;
 import ro.unitbv.liveauction.user.dto.RegisterRequest;
 import ro.unitbv.liveauction.user.dto.UserDto;
 import ro.unitbv.liveauction.user.dto.Validation;
@@ -26,7 +34,7 @@ import ro.unitbv.liveauction.user.repository.UserRepository;
 import ro.unitbv.liveauction.user.repository.WalletRepository;
 import ro.unitbv.liveauction.user.repository.WalletTransactionRepository;
 
-/** Account creation (docs/api-contracts.md §5.1). */
+/** Account creation and login (docs/api-contracts.md §5.1–5.2). */
 @Service
 public class AuthService {
 
@@ -35,17 +43,24 @@ public class AuthService {
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository transactionRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
+    private final UserService userService;
     private final Clock clock;
     private final long signupBonus;
 
     public AuthService(UserRepository userRepository, UserProfileRepository profileRepository,
             WalletRepository walletRepository, WalletTransactionRepository transactionRepository,
-            PasswordEncoder passwordEncoder, Clock clock, @Value("${app.wallet.signup-bonus}") long signupBonus) {
+            PasswordEncoder passwordEncoder, AuthenticationManager authenticationManager, JwtService jwtService,
+            UserService userService, Clock clock, @Value("${app.wallet.signup-bonus}") long signupBonus) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.walletRepository = walletRepository;
         this.transactionRepository = transactionRepository;
         this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+        this.jwtService = jwtService;
+        this.userService = userService;
         this.clock = clock;
         this.signupBonus = signupBonus;
     }
@@ -81,5 +96,35 @@ public class AuthService {
                     new WalletTransaction(wallet, TransactionType.SIGNUP_BONUS, signupBonus, null, now));
         }
         return UserDto.of(user, profile);
+    }
+
+    /**
+     * Checks the credentials with the {@code DaoAuthenticationProvider} over {@code JdbcUserDetailsManager} and
+     * issues a JWT. Unknown user, wrong password and disabled account all give the same 401, so the answer does not
+     * reveal which usernames exist.
+     */
+    public LoginResponse login(LoginRequest request) {
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > Validation.PASSWORD_MAX_BYTES) {
+            throw invalidCredentials();
+        }
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password()));
+        } catch (AuthenticationException ex) {
+            throw invalidCredentials();
+        }
+        // The name comes from the users row, so the token always carries the stored spelling of the username.
+        String username = authentication.getName();
+        List<String> roles = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .sorted()
+                .toList();
+        JwtService.IssuedToken token = jwtService.issue(username, roles);
+        return new LoginResponse(token.value(), "Bearer", token.expiresInSeconds(), userService.getMe(username));
+    }
+
+    private static ApiException invalidCredentials() {
+        return new ApiException(ErrorCode.INVALID_CREDENTIALS, "Username sau parolă greșită.");
     }
 }

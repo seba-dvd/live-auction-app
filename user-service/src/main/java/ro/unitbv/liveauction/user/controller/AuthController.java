@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import ro.unitbv.liveauction.user.dto.LoginRequest;
+import ro.unitbv.liveauction.user.dto.LoginResponse;
 import ro.unitbv.liveauction.user.dto.RegisterRequest;
 import ro.unitbv.liveauction.user.dto.UserDto;
 import ro.unitbv.liveauction.user.service.AuthService;
@@ -28,5 +30,10 @@ public class AuthController {
     public ResponseEntity<UserDto> register(@Valid @RequestBody RegisterRequest request) {
         UserDto user = authService.register(request);
         return ResponseEntity.created(URI.create("/api/users/" + user.username())).body(user);
+    }
+
+    @PostMapping("/login")
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 }
