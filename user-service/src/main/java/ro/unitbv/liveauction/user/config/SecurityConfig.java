@@ -22,11 +22,13 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.provisioning.JdbcUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 /**
  * user-service does NOT authenticate HTTP requests itself: the api-gateway validates the JWT and forwards
  * {@code X-User-Name}. Spring Security is used here for the login on the standard {@code users} and
- * {@code authorities} tables (course 4, slide 17), for BCrypt and for the JWT encoder.
+ * {@code authorities} tables (course 4, slide 17), for BCrypt, for the JWT encoder and for the
+ * {@code X-Internal-Key} check of {@code /internal/**}.
  */
 @Configuration
 public class SecurityConfig {
@@ -34,14 +36,20 @@ public class SecurityConfig {
     /** HS256 needs a key of at least 256 bits. */
     static final int MIN_SECRET_BYTES = 32;
 
+    /**
+     * Every request is permitted here: the api-gateway authenticates the {@code /api/**} traffic, and
+     * {@link InternalKeyFilter} guards {@code /internal/**}.
+     */
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http,
+            @Value("${app.internal-api-key}") String internalApiKey) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(new InternalKeyFilter(internalApiKey), AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
                 .build();
     }
