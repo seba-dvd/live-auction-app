@@ -72,7 +72,6 @@ Pentru a lucra la un singur serviciu: pornești restul cu Compose și rulezi ser
 | [docs/raport-tehnic/](docs/raport-tehnic/README.md) | Raport Tehnic: Proiectare (predat 02.12.2026, revizuit 07.12.2026), Word + PDF |
 | [docs/team/README.md](docs/team/README.md) | Organizarea echipei, calendarul sprinturilor, riscuri, depanare |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Fluxul Git, ramuri, PR-uri, rezolvarea conflictelor |
-| [CLAUDE.md](CLAUDE.md) | Instrucțiuni pentru asistenții AI (identic cu [AGENTS.md](AGENTS.md)) |
 | [postman/](postman/live-auction.postman_collection.json) | Colecția Postman și mediul `local` |
 | [tools/ws-test.html](tools/ws-test.html) | Pagină de test pentru WebSocket/STOMP |
 

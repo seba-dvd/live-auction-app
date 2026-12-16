@@ -329,4 +329,4 @@ gh pr create --base develop --head r/devops --title "feat(live): bid events over
   - contractele evenimentelor: **M**;
   - închiderea licitațiilor și fișierele comune din auction-service: **K**;
   - front-end și nginx: **A**.
-- **Dacă folosești un asistent AI:** pune-l să citească întâi `CLAUDE.md`, ghidul acesta și `docs/api-contracts.md`.
+- **Dacă folosești un asistent AI:** pune-l să citească întâi ghidul acesta, `docs/api-contracts.md` și convențiile din `CONTRIBUTING.md` §6a.

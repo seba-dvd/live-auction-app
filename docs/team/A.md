@@ -295,4 +295,4 @@ gh pr create --base develop --head a/frontend --title "feat(frontend): live auct
   - licitațiile și fotografiile: **K**;
   - WebSocket, nginx și Docker: **R**;
   - procesul Scrum și board-ul: **K**.
-- **Dacă folosești un asistent AI:** pune-l să citească întâi `CLAUDE.md`, ghidul acesta și `docs/api-contracts.md`.
+- **Dacă folosești un asistent AI:** pune-l să citească întâi ghidul acesta, `docs/api-contracts.md` și convențiile din `CONTRIBUTING.md` §6a.

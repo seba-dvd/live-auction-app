@@ -46,5 +46,5 @@ Tabelul: Registrul inițial al riscurilor
 | Limitele mediului de cloud (credite, memorie) | medie | medie | prima implementare încă din S3, imagini mici (JRE), un singur MySQL | R |
 | Indisponibilitatea unui membru (examene, boală) | medie | mare | sarcini mici în issues, ghiduri detaliate, revizuiri încrucișate, redistribuire la sprint planning | D |
 | Extinderea necontrolată a cerințelor | medie | medie | backlog prioritizat MoSCoW, MVP definit, funcțiile „Could” doar în S4 | A |
-| Diferențele Spring Boot 4 față de tutorialele pentru Boot 3 | mare | mică | secțiune dedicată în fiecare ghid, `CLAUDE.md`, exemple verificate | M |
+| Diferențele Spring Boot 4 față de tutorialele pentru Boot 3 | mare | mică | secțiune dedicată în fiecare ghid, `CONTRIBUTING.md` §6a, exemple verificate | M |
 | Scurgerea de secrete în depozit | mică | mare | `.env` ignorat de git, doar valori de dezvoltare în `.env.example`, secrete în GitHub Secrets | R |

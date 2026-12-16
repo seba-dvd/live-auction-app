@@ -28,7 +28,7 @@
 | Conduci ziua de integrare („merge day”) cu D: toate ramurile intră în `develop`, rulezi scenariul complet | o dată pe sprint, înaintea review-ului |
 | Ții la zi `architecture.md` și ADR-urile; scrii un ADR pentru fiecare decizie nouă | la nevoie |
 | Ții diagramele UML la zi cu codul real | la schimbări |
-| Stabilești convențiile de cod (vezi `CLAUDE.md`) și le aplici în review-uri | continuu |
+| Stabilești convențiile de cod (vezi `CONTRIBUTING.md` §6a) și le aplici în review-uri | continuu |
 | Decizi în disputele tehnice (după ce asculți ambele variante) | la nevoie |
 
 ## 3. Ce deții
@@ -313,4 +313,4 @@ gh pr create --base develop --head m/bidding --title "feat(bid): place bid flow"
   - licitații, baza de date și fișierele comune din auction-service: **K**;
   - WebSocket, Docker și CI: **R**;
   - ce are nevoie UI-ul: **A**.
-- **Dacă folosești un asistent AI:** pune-l să citească întâi `CLAUDE.md`, ghidul acesta și `docs/api-contracts.md`.
+- **Dacă folosești un asistent AI:** pune-l să citească întâi ghidul acesta, `docs/api-contracts.md` și convențiile din `CONTRIBUTING.md` §6a.

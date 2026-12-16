@@ -35,7 +35,7 @@
 |---|---|
 | `user-service/**`, `api-gateway/**` | `docs/api-contracts.md` (M), `docker-compose*.yml` și `.github/` (R) |
 | `docs/team/**`, `docs/project-charter/**`, `docs/raport-tehnic/**` | `docs/database/**` (K) |
-| fișierele din rădăcină (`README.md`, `CONTRIBUTING.md`, `CLAUDE.md`) | |
+| fișierele din rădăcină (`README.md`, `CONTRIBUTING.md`) | |
 
 **Nu atinge** `auction-service/` și `frontend/`. Dacă ai nevoie de ceva acolo, deschide un issue pentru proprietar.
 
@@ -401,4 +401,4 @@ git fetch origin && git tag -a v0.3.0 origin/main -m "Sprint S3" && git push ori
   - baza de date și fișierele comune din auction-service: **K**;
   - Docker, CI, WebSocket și cloud: **R**;
   - front-end și ce așteaptă UI-ul: **A**.
-- **Dacă folosești un asistent AI:** pune-l să citească întâi `CLAUDE.md`, ghidul acesta și `docs/api-contracts.md`.
+- **Dacă folosești un asistent AI:** pune-l să citească întâi ghidul acesta, `docs/api-contracts.md` și convențiile din `CONTRIBUTING.md` §6a.
