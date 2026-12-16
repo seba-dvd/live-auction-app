@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import ro.unitbv.liveauction.user.dto.ReservationDto;
@@ -19,7 +20,8 @@ import ro.unitbv.liveauction.user.repository.WalletReservationRepository;
 /**
  * Reservations made by auction-service when a bid is placed or beaten (docs/api-contracts.md §8.1).
  * Every method locks the wallet row first ({@code PESSIMISTIC_WRITE}), so concurrent bids of the same user never
- * reserve more than the balance.
+ * reserve more than the balance. READ COMMITTED makes the reads after the lock see the latest commits (see
+ * {@link SettlementService#settle}).
  */
 @Service
 public class ReservationService {
@@ -39,7 +41,7 @@ public class ReservationService {
      * Sets the user's reservation for the auction to {@code amount} (it does not add). Idempotent: the same call
      * twice leaves the same state. Needs {@code available + currentReservation >= amount}.
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReservationDto reserve(ReservationRequest request) {
         Wallet wallet = walletRepository.findByUsernameForUpdate(request.username())
                 .orElseThrow(() -> ApiException.userNotFound(request.username()));
@@ -66,7 +68,7 @@ public class ReservationService {
     }
 
     /** Releases the reservation; nothing happens (and no error) when there is none. */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void release(String username, long auctionId) {
         walletRepository.findByUsernameForUpdate(username).ifPresent(wallet ->
                 reservationRepository.findByWalletIdAndAuctionId(wallet.getId(), auctionId).ifPresent(reservation -> {
