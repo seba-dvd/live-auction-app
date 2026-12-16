@@ -129,9 +129,10 @@ class AuthServiceTest {
     }
 
     @Test
-    void loginIssuesTokenForTheStoredUsernameAndRoles() {
+    void loginIssuesTokenWithTheRolesOfTheAuthoritiesTable() {
+        // Spring Security 7 adds a factor authority next to the roles; it must not reach the token.
         when(authenticationManager.authenticate(any())).thenReturn(UsernamePasswordAuthenticationToken.authenticated(
-                "ana.pop", null, AuthorityUtils.createAuthorityList("ROLE_USER", "ROLE_ADMIN")));
+                "ana.pop", null, AuthorityUtils.createAuthorityList("ROLE_USER", "FACTOR_PASSWORD", "ROLE_ADMIN")));
         when(jwtService.issue("ana.pop", List.of("ROLE_ADMIN", "ROLE_USER")))
                 .thenReturn(new JwtService.IssuedToken("token", 3600));
         UserDto user = new UserDto("ana.pop", "ana@example.com", "Ana", List.of("ROLE_ADMIN", "ROLE_USER"), NOW);

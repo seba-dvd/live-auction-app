@@ -9,12 +9,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static ro.unitbv.liveauction.user.controller.TestRequests.loginJson;
 import static ro.unitbv.liveauction.user.controller.TestRequests.registerJson;
 
+import java.nio.charset.StandardCharsets;
+import javax.crypto.spec.SecretKeySpec;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -29,6 +36,9 @@ class AuthControllerTests {
     @Autowired MockMvc mvc;
     @Autowired WalletRepository walletRepository;
     @Autowired JdbcTemplate jdbc;
+
+    @Value("${app.jwt.secret}")
+    String jwtSecret;
 
     @Test
     void registerAnswers201WithUserDtoAndLocation() throws Exception {
@@ -89,14 +99,22 @@ class AuthControllerTests {
     void loginAnswers200WithTokenAndUser() throws Exception {
         TestRequests.register(mvc, "login.ok");
 
-        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+        String json = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(loginJson("login.ok", TestRequests.PASSWORD)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.expiresIn").value(3600))
                 .andExpect(jsonPath("$.user.username").value("login.ok"))
-                .andExpect(jsonPath("$.user.roles[0]").value("ROLE_USER"));
+                .andExpect(jsonPath("$.user.roles[0]").value("ROLE_USER"))
+                .andReturn().getResponse().getContentAsString();
+
+        String token = com.jayway.jsonpath.JsonPath.read(json, "$.accessToken");
+        Jwt jwt = NimbusJwtDecoder.withSecretKey(new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8),
+                "HmacSHA256")).macAlgorithm(MacAlgorithm.HS256).build().decode(token);
+        assertThat(jwt.getSubject()).isEqualTo("login.ok");
+        assertThat(jwt.getClaimAsString("iss")).isEqualTo("live-auction-user-service");
+        assertThat(jwt.getClaimAsStringList("roles")).containsExactly("ROLE_USER");
     }
 
     @Test

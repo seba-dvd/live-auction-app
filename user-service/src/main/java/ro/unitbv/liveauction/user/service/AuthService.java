@@ -3,14 +3,12 @@ package ro.unitbv.liveauction.user.service;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -116,12 +114,11 @@ public class AuthService {
         }
         // The name comes from the users row, so the token always carries the stored spelling of the username.
         String username = authentication.getName();
-        List<String> roles = authentication.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .sorted()
-                .toList();
-        JwtService.IssuedToken token = jwtService.issue(username, roles);
-        return new LoginResponse(token.value(), "Bearer", token.expiresInSeconds(), userService.getMe(username));
+        // The roles come from the authorities table, not from the Authentication: Spring Security 7 also adds
+        // factor authorities such as FACTOR_PASSWORD there, which are not roles and must not reach the token.
+        UserDto user = userService.getMe(username);
+        JwtService.IssuedToken token = jwtService.issue(username, user.roles());
+        return new LoginResponse(token.value(), "Bearer", token.expiresInSeconds(), user);
     }
 
     private static ApiException invalidCredentials() {
