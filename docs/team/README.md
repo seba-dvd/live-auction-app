@@ -33,6 +33,7 @@ Repository-ul are multă documentație, dar **nu trebuie citită toată**. Cite�
 | [database/README.md](../database/README.md) | lucrezi la tabele sau migrații | K, D, M |
 | [uml/](../uml/), [diagrams/png/](../diagrams/png/) | desenezi sau actualizezi diagrame | M, A, K |
 | [product/backlog.md](../product/backlog.md) | scrii sau verifici user stories | A |
+| [ui-ux.md](ui-ux.md) | faci o pagină, un mesaj sau un text din interfață | A, apoi toți |
 | [raport-tehnic/](../raport-tehnic/), [project-charter/](../project-charter/) | scrii capitolul tău din Raport | autorul capitolului, D |
 
 **Nu trebuie citite:** README-urile din `tools/` și `scripts/` (unelte folosite de D).
