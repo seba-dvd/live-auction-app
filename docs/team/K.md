@@ -301,4 +301,4 @@ gh pr create --base develop --head k/auction --title "feat(auction): lifecycle j
   - decontările: **D**;
   - evenimentele WebSocket și Docker: **R**;
   - ce afișează UI-ul: **A**.
-- **Dacă folosești un asistent AI:** pune-l să citească întâi `CLAUDE.md`, ghidul acesta și `docs/api-contracts.md`.
+- **Dacă folosești un asistent AI:** pune-l să citească întâi ghidul acesta, `docs/api-contracts.md` și convențiile din `CONTRIBUTING.md` §6a.

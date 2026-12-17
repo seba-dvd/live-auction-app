@@ -39,5 +39,5 @@ app:
     # matters when a browser calls the gateway directly from another origin.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
   jwt:
-    # TODO(D) S3: used by the HS256 ReactiveJwtDecoder (same secret as user-service).
+    # HS256 secret (>= 32 bytes) shared with user-service, which issues the tokens.
     secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}

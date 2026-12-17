@@ -1,6 +1,6 @@
 /**
  * REST controllers for /api/auth, /api/users, /api/wallet and /internal/wallet (thin: validate, delegate, map to DTOs).
  * <p>
- * TODO(D): implement according to docs/team/D.md and docs/api-contracts.md.
+ * See docs/api-contracts.md §5 and §8.1.
  */
 package ro.unitbv.liveauction.user.controller;

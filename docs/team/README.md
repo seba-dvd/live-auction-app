@@ -35,7 +35,7 @@ Repository-ul are multă documentație, dar **nu trebuie citită toată**. Cite�
 | [product/backlog.md](../product/backlog.md) | scrii sau verifici user stories | A |
 | [raport-tehnic/](../raport-tehnic/), [project-charter/](../project-charter/) | scrii capitolul tău din Raport | autorul capitolului, D |
 
-**Nu trebuie citite:** `CLAUDE.md` și `AGENTS.md` (instrucțiuni pentru asistenții AI) și README-urile din `tools/` și `scripts/` (unelte folosite de D).
+**Nu trebuie citite:** README-urile din `tools/` și `scripts/` (unelte folosite de D).
 
 **Sursa de adevăr:** arhitectura și baza de date apar și în Raportul Tehnic. Pe 07.12 Raportul s-a revizuit pentru arhitectura simplificată ([ADR-005](../decisions/ADR-005-arhitectura-simplificata.md)); de acum se actualizează doar [architecture.md](../architecture.md) și [database/README.md](../database/README.md), iar Raportul rămâne versiunea predată.
 
@@ -129,7 +129,7 @@ gitGraph
 | Docker pe Windows (memorie, WSL2, porturi) | mare / medie | `.wslconfig`, `mem_limit`, secțiunea de depanare de mai jos, R ca prim suport | R |
 | Limitele mediului de cloud | medie / medie | prima implementare încă din S3, imagini JRE, un singur MySQL | R |
 | Indisponibilitatea unui membru | medie / mare | task-uri mici în issues, ghiduri detaliate, review încrucișat, redistribuire la planning | D |
-| Spring Boot 4 diferă de tutorialele pentru Boot 3 | mare / mică | caseta „Boot 4 vs. Boot 3” din fiecare ghid, `CLAUDE.md` | M |
+| Spring Boot 4 diferă de tutorialele pentru Boot 3 | mare / mică | caseta „Boot 4 vs. Boot 3” din fiecare ghid, `CONTRIBUTING.md` §6a | M |
 
 ## 7. Lista pentru prima zi (toți)
 
