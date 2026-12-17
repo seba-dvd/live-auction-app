@@ -296,3 +296,4 @@ gh pr create --base develop --head a/frontend --title "feat(frontend): live auct
   - WebSocket, nginx și Docker: **R**;
   - procesul Scrum și board-ul: **K**.
 - **Dacă folosești un asistent AI:** pune-l să citească întâi ghidul acesta, `docs/api-contracts.md` și convențiile din `CONTRIBUTING.md` §6a.
+- **Interfața:** regulile de stil, textele, stările paginilor și testul cu utilizatori sunt în [ui-ux.md](ui-ux.md).
