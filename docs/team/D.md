@@ -35,7 +35,7 @@
 |---|---|
 | `user-service/**`, `api-gateway/**` | `docs/api-contracts.md` (M), `docker-compose*.yml` și `.github/` (R) |
 | `docs/team/**`, `docs/project-charter/**`, `docs/raport-tehnic/**` | `docs/database/**` (K) |
-| fișierele din rădăcină (`README.md`, `CONTRIBUTING.md`, `CLAUDE.md`) | |
+| fișierele din rădăcină (`README.md`, `CONTRIBUTING.md`) | |
 
 **Nu atinge** `auction-service/` și `frontend/`. Dacă ai nevoie de ceva acolo, deschide un issue pentru proprietar.
 
@@ -98,7 +98,7 @@ Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a 
   - **Gata când:** Raportul e trimis, iar toți 5 au confirmat în chat că stack-ul nou pornește.
   - **Depinde de:** —
   - **Etichete:** `area:docs` `type:docs` `priority:must`
-- [ ] **D-S3-02 · Entitățile User, Wallet, WalletTransaction și repository-urile**
+- [x] **D-S3-02 · Entitățile User, Wallet, WalletTransaction și repository-urile**
   - **Ce:**
     - `User` pe tabelul `users`: `@Id String username`, `password` (hash BCrypt), `boolean enabled` (exact coloanele din Lecția 4, slide 17);
     - `UserProfile` pe `user_profiles`: `@Id String username`, `email`, `displayName`, `createdAt` (1:1 cu `User`);
@@ -108,7 +108,7 @@ Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a 
   - **Gata când:** serviciul pornește pe MySQL din Compose cu `ddl-auto: validate`, iar `./mvnw -B verify` e verde.
   - **Depinde de:** —
   - **Etichete:** `area:user` `type:feature` `priority:must`
-- [ ] **D-S3-03 · Înregistrare cont**
+- [x] **D-S3-03 · Înregistrare cont**
   - **Ce:** `POST /api/auth/register`, într-o singură tranzacție:
     - validare și hash BCrypt;
     - verificarea unicității username-ului și a emailului;
@@ -117,7 +117,7 @@ Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a 
   - **Gata când:** răspunde 201 cu `UserDto` și `Location: /api/users/{username}`, 409 `USERNAME_TAKEN` / `EMAIL_TAKEN` și 400 `VALIDATION_FAILED`; are teste unitare.
   - **Depinde de:** D-S3-02.
   - **Etichete:** `area:user` `type:feature` `priority:must`
-- [ ] **D-S3-04 · Login cu JdbcUserDetailsManager și emiterea JWT**
+- [x] **D-S3-04 · Login cu JdbcUserDetailsManager și emiterea JWT**
   - **Ce:**
     - `JdbcUserDetailsManager` peste `DataSource` și `DaoAuthenticationProvider` cu `BCryptPasswordEncoder` (§7.3);
     - `POST /api/auth/login` cu `{username, password}`;
@@ -125,7 +125,7 @@ Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a 
   - **Gata când:** răspunde 200 `{accessToken, tokenType, expiresIn, user}` și 401 `INVALID_CREDENTIALS`, cu același mesaj pentru orice eșec; tokenul se decodează pe <https://jwt.io> cu claims corecte.
   - **Depinde de:** D-S3-03.
   - **Etichete:** `area:user` `type:feature` `priority:must`
-- [ ] **D-S3-05 · Profil și portofel**
+- [x] **D-S3-05 · Profil și portofel**
   - **Ce:**
     - `GET/PUT /api/users/me` și `GET /api/users/{username}`;
     - `GET /api/wallet`, `GET /api/wallet/transactions` (`PagedModel`, cele mai noi primele) și `POST /api/wallet/top-up`;
@@ -133,7 +133,7 @@ Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a 
   - **Gata când:** cererile din Postman trec prin gateway; 404 `USER_NOT_FOUND` e tratat; alimentarea cu 0 sau 10001 dă 400.
   - **Depinde de:** D-S3-02.
   - **Etichete:** `area:user` `type:feature` `priority:must`
-- [ ] **D-S3-06 · Gateway: validarea JWT, rutele publice și X-User-Name**
+- [x] **D-S3-06 · Gateway: validarea JWT, rutele publice și X-User-Name**
   - **Ce:**
     - resource server reactiv cu decodor HS256 (§7.3) și rutele publice din [api-contracts §2.3](../api-contracts.md#23-rute-publice-fără-jwt);
     - un `GlobalFilter` șterge `X-User-Name` și `X-Internal-Key` primite de la client și adaugă `X-User-Name` = `sub`;
@@ -145,7 +145,7 @@ Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a 
     - un `X-User-Name` falsificat de client nu ajunge la servicii.
   - **Depinde de:** D-S3-04.
   - **Etichete:** `area:gateway` `type:feature` `priority:must`
-- [ ] **D-S3-07 · API intern: filtrul X-Internal-Key și rezervările**
+- [x] **D-S3-07 · API intern: filtrul X-Internal-Key și rezervările**
   - **Ce:**
     - un filtru pe `/internal/**` compară header-ul cu `app.internal-api-key`; dacă lipsește sau diferă, 401 `INTERNAL_KEY_INVALID`;
     - entitatea `WalletReservation` și `PUT /internal/wallet/reservations`: setează rezervarea (nu adună), cu `available + rezervareaCurentă ≥ amount`, altfel 409 `INSUFFICIENT_FUNDS`;
@@ -165,7 +165,7 @@ Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a 
 
 ### S4 · Cloud & final (04.01–17.01)
 
-- [ ] **D-S4-01 · Decontări idempotente: POST /internal/wallet/settlements**
+- [x] **D-S4-01 · Decontări idempotente: POST /internal/wallet/settlements**
   - **Ce:** decontarea respectă [api-contracts §8.1](../api-contracts.md#81-user-service-responsabil-d):
     - plata câștigătorului (`PAYMENT`) și încasarea vânzătorului (`PAYOUT`);
     - eliberarea celorlalte rezervări ale licitației;
@@ -177,7 +177,7 @@ Sprinturile S0–S2 s-au încheiat cu Raportul Tehnic. Pe 07.12 arhitectura s-a 
     - există teste unitare.
   - **Depinde de:** D-S3-07.
   - **Etichete:** `area:user` `type:feature` `priority:must`
-- [ ] **D-S4-02 · Test de concurență pentru portofel**
+- [x] **D-S4-02 · Test de concurență pentru portofel**
   - **Ce:** 20 de fire rezervă în paralel pentru același utilizator, la licitații diferite; suma rezervărilor acceptate nu depășește niciodată soldul. Adaugi Testcontainers MySQL în `user-service/pom.xml`, ca în auction-service.
   - **Gata când:** testul trece de 10 ori la rând, iar invariantul e verificat în baza de date.
   - **Depinde de:** D-S3-07.
@@ -324,6 +324,9 @@ ProblemDetail handleApi(ApiException ex) {
 - **Lock-ul portofelului:** `@Lock(PESSIMISTIC_WRITE)` pe `findByUsernameForUpdate`. În decontare blochezi portofelele **sortate după username**, altfel două decontări simultane pot face deadlock.
 - **Tranzacții:** înregistrarea (user + rol + portofel + bonus) și decontarea se fac fiecare într-o singură tranzacție (`@Transactional` pe metoda din service, nu pe controller).
 - **Parole:** BCrypt are limita de 72 de octeți (validează `@Size(max = 72)`). Nu loga niciodată parole sau tokenuri.
+- **Izolarea tranzacțiilor cu lock (găsită de `WalletConcurrencyTests`, 17.12):** MySQL rulează implicit în `REPEATABLE READ`. Acolo, o tranzacție care a așteptat lock-ul unui portofel vede rândul blocat proaspăt (citire `FOR UPDATE`), dar celelalte citiri (rezervările, `wallet_settlements`) văd instantaneul de dinaintea așteptării. Două decontări simultane ale aceleiași licitații eliberau astfel rezervările de două ori. De aceea `ReservationService` și `SettlementService` folosesc `@Transactional(isolation = READ_COMMITTED)`.
+- **Ordinea INSERT-urilor la înregistrare:** `Wallet` are id `IDENTITY`, deci INSERT-ul lui pleacă imediat, iar FK-ul spre `users` cere ca rândul `users` să existe deja. De aceea `AuthService` face `saveAndFlush(user)` înainte de portofel. Pe H2 nu se vede (schema din entități nu are acest FK); `MySqlSchemaTests` o verifică pe MySQL.
+- **Rolurile din JWT:** după un login cu parolă, Spring Security 7 adaugă în `Authentication` și autoritatea `FACTOR_PASSWORD`, care nu e un rol. Claim-ul `roles` se ia din tabelul `authorities` (aceeași listă ca `UserDto.roles`), nu din `authentication.getAuthorities()`.
 
 > **Spring Boot 4 vs. tutoriale Boot 3**
 > - Spring Security 7 acceptă doar DSL-ul lambda: nu există `.and()` sau `authorizeRequests()`, ci doar `authorizeHttpRequests(...)` / `authorizeExchange(...)`. `DaoAuthenticationProvider` primește `UserDetailsService` în constructor.
@@ -401,4 +404,4 @@ git fetch origin && git tag -a v0.3.0 origin/main -m "Sprint S3" && git push ori
   - baza de date și fișierele comune din auction-service: **K**;
   - Docker, CI, WebSocket și cloud: **R**;
   - front-end și ce așteaptă UI-ul: **A**.
-- **Dacă folosești un asistent AI:** pune-l să citească întâi `CLAUDE.md`, ghidul acesta și `docs/api-contracts.md`.
+- **Dacă folosești un asistent AI:** pune-l să citească întâi ghidul acesta, `docs/api-contracts.md` și convențiile din `CONTRIBUTING.md` §6a.

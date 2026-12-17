@@ -106,6 +106,24 @@ Formatul este `tip(scop): descriere scurtă, în engleză, la imperativ`.
 
 Un commit face un singur lucru logic. Nu face commit cu cod care nu compilează pe ramura ta, dacă poți evita asta.
 
+## 6a. Convenții de cod (backend)
+
+Codul, identificatorii, comentariile și mesajele de commit sunt în **engleză**; documentația echipei e în română.
+
+- **Pachete:** `ro.unitbv.liveauction.gateway` și `ro.unitbv.liveauction.user` au sub-pachete pe straturi (`config`, `controller`, `dto`, `entity`, `repository`, `service`, `exception`). `ro.unitbv.liveauction.auction` e împărțit pe module: `auction` (K), `bid` (M), `live` (R), `client` (K + M), plus `config` și `exception` comune.
+- **DTO-uri:** `record`-uri Java. Controller-ele nu expun niciodată entități JPA. Bean Validation pe orice corp de cerere.
+- **Identitate:** `username` (`^[a-zA-Z0-9_.-]{3,30}$`) e identitatea peste tot. Serviciile citesc `X-User-Name`, pus doar de gateway, și **nu parsează JWT-uri** (excepție: STOMP `CONNECT` în modulul `live`).
+- **Erori:** RFC 9457 `ProblemDetail` cu proprietatea `code` (ex. `BID_TOO_LOW`), dintr-un `@RestControllerAdvice`.
+- **Timp:** `Instant` în UTC, ISO-8601 în JSON. Se injectează bean-ul `Clock`; nu se apelează `Instant.now()` direct.
+- **Bani:** monede `long` / `BIGINT`, fără zecimale. Invariantul portofelului: `0 ≤ reserved ≤ balance`, `available = balance − reserved`.
+- **Paginare:** `Pageable` din Spring Data, iar răspunsul are forma `PagedModel` (`content` + `page{size, number, totalElements, totalPages}`).
+- **Apeluri între servicii:** `RestClient` sau interfețe `@HttpExchange`, cu timeout connect 2 s, read 5 s; fiecare client are o implementare `@Profile("stub")` în memorie.
+- **Migrări:** Flyway în `src/main/resources/db/migration`, cu `ddl-auto: validate`. Doar fișiere noi `V<n>__<descriere>.sql`; un `V*` existent nu se mai modifică.
+- **Enum-uri JPA pe MySQL:** coloanele sunt `VARCHAR(20)`, deci câmpul primește `@Enumerated(EnumType.STRING)` + `@JdbcTypeCode(SqlTypes.VARCHAR)`; altfel `ddl-auto: validate` pică pe MySQL.
+- **Configurare:** `application.yml` folosește `${ENV_VAR:valoare-locală}`, ca serviciul să pornească din IDE fără setări suplimentare.
+- **Teste:** testul implicit folosește profilul `test` (H2 în modul MySQL, Flyway oprit), deci `./mvnw -B verify` nu are nevoie de MySQL; testele pe MySQL real folosesc Testcontainers și rulează doar când Docker e pornit.
+- **Spring Boot 4 față de tutorialele Boot 3:** Jackson 3 (`tools.jackson.*`); Spring Security 7 doar cu DSL-ul lambda (fără `.and()`, `authorizeRequests`, `AntPathRequestMatcher`); `@MockitoBean` în loc de `@MockBean`; startere modulare (`spring-boot-starter-webmvc`, `spring-boot-starter-webmvc-test` etc.); Testcontainers 2 (`org.testcontainers.mysql.MySQLContainer`); gateway-ul folosește `spring.cloud.gateway.server.webflux.*`.
+
 ## 7. Definition of Done
 
 Un task e „gata” când:

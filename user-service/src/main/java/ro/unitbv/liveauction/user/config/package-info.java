@@ -1,6 +1,6 @@
 /**
  * Spring configuration: security, password encoder, JWT encoder, Clock.
  * <p>
- * TODO(D): implement according to docs/team/D.md and docs/api-contracts.md.
+ * See docs/api-contracts.md §5 and §8.1.
  */
 package ro.unitbv.liveauction.user.config;

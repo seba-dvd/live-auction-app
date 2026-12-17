@@ -1,4 +1,4 @@
-# Contracte API — v2 — 07.12.2026
+# Contracte API — v2.1 — 17.12.2026
 
 Acest document este **sursa unică de adevăr** pentru endpoint-uri, payload-uri, header-e, coduri de eroare și evenimentele în timp real. Codul se adaptează după acest document, nu invers.
 
@@ -448,6 +448,7 @@ Decontarea unei licitații încheiate, **idempotentă per `auctionId`** (tabelul
 ```json
 { "auctionId": 42, "alreadySettled": false }
 ```
+**Erori:** 400 `VALIDATION_FAILED` (`winnerUsername` și `amount` nu sunt fie amândouă prezente, fie amândouă `null`) · 404 `USER_NOT_FOUND` (vânzătorul sau câștigătorul nu există) · 409 `INSUFFICIENT_FUNDS` (câștigătorul nu mai are `amount` monede după eliberarea rezervării lui). La orice eroare nu se modifică nimic, iar auction-service poate reîncerca.
 
 ## 9. WebSocket / STOMP și evenimente
 
@@ -535,3 +536,4 @@ Responsabil: **R** (modulul `live` din auction-service).
 |---|---|---|---|
 | v1 | 27.10.2026 | Versiunea inițială (bootstrap): 5 microservicii | M |
 | v2 | 07.12.2026 | Arhitectura simplificată ([ADR-005](decisions/ADR-005-arhitectura-simplificata.md)): user-service + auction-service; `username` ca identitate (`users` + `authorities`), doar `X-User-Name`; API-ul intern se reduce la portofel; WebSocket servit de auction-service; login cu `username` | D (PM); M de confirmat |
+| v2.1 | 17.12.2026 | §8.1: erorile decontării (400, 404, 409), compatibil cu v2 | D; M de confirmat |
