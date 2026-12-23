@@ -131,8 +131,8 @@ Totul se întâmplă în modulul `bid` din auction-service, într-o singură met
    - Se inserează oferta în `bids`.
 5. **Eliberarea fostului lider.** Dacă liderul anterior e altul decât licitantul, se cheamă `DELETE` pe rezervarea lui. La eșec doar se loghează: decontarea finală o eliberează oricum.
 6. **Commit, apoi notificările.**
-   - Modulul `bid` publică un eveniment Spring.
-   - Modulul `live` îl primește **după commit** și trimite `BID_PLACED` pe topicul licitației și `OUTBID` liderului anterior.
+   - Modulul `bid` publică `BidPlacedEvent` și, dacă liderul s-a schimbat, `OutbidEvent`.
+   - Modulul `live` le primește **după commit** și trimite `BID_PLACED` pe topicul licitației, respectiv `OUTBID` liderului anterior.
 
 > **Regula de prezentat:** tot ce mișcă bani se întâmplă **cât timp ținem lock-ul licitației**. După commit se trimit doar notificările.
 

@@ -99,10 +99,10 @@ package "auction-service" {
   }
   class Bid {
     - id : Long
+    - auctionId : Long
     - bidderUsername : String
     - amount : long
     - createdAt : Instant
-    + getAmount() : long
   }
   enum AuctionStatus <<enumeration>> {
     SCHEDULED
@@ -128,7 +128,7 @@ WalletTransaction --> "1" TransactionType
 
 ' auction-service
 Auction "1" *-- "0..5" AuctionPhoto : fotografii
-Bid "0..*" --> "1" Auction : licitație
+Bid "0..*" --> "1" Auction : licitație (auctionId)
 Auction --> "1" AuctionStatus
 Auction --> "1" SettlementStatus
 
