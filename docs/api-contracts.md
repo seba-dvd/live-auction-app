@@ -1,4 +1,4 @@
-# Contracte API — v2.1 — 17.12.2026
+# Contracte API — v2.2 — 22.12.2026
 
 Acest document este **sursa unică de adevăr** pentru endpoint-uri, payload-uri, header-e, coduri de eroare și evenimentele în timp real. Codul se adaptează după acest document, nu invers.
 
@@ -509,6 +509,7 @@ Responsabil: **R** (modulul `live` din auction-service).
 | `VALIDATION_FAILED` | 400 | toate | corp sau parametri invalizi (`errors[]`) |
 | `UNAUTHORIZED` | 401 | gateway | lipsește JWT-ul sau e invalid/expirat pe o rută protejată |
 | `FORBIDDEN` | 403 | gateway | autentificat, dar fără drept |
+| `TOO_MANY_REQUESTS` | 429 | gateway | prea multe încercări eșuate pe `POST /api/auth/**` de la aceeași adresă; header-ul `Retry-After` dă secundele rămase |
 | `INTERNAL_KEY_INVALID` | 401 | user (intern) | `X-Internal-Key` lipsă sau greșit |
 | `NOT_FOUND` | 404 | toate | rută inexistentă |
 | `SERVICE_UNAVAILABLE` | 503 | auction | user-service nu răspunde |
@@ -537,3 +538,4 @@ Responsabil: **R** (modulul `live` din auction-service).
 | v1 | 27.10.2026 | Versiunea inițială (bootstrap): 5 microservicii | M |
 | v2 | 07.12.2026 | Arhitectura simplificată ([ADR-005](decisions/ADR-005-arhitectura-simplificata.md)): user-service + auction-service; `username` ca identitate (`users` + `authorities`), doar `X-User-Name`; API-ul intern se reduce la portofel; WebSocket servit de auction-service; login cu `username` | D (PM); M |
 | v2.1 | 17.12.2026 | §8.1: erorile decontării (400, 404, 409), compatibil cu v2 | D; M |
+| v2.2 | 22.12.2026 | §10: 429 `TOO_MANY_REQUESTS` pe `POST /api/auth/**` (implicit 20 de eșecuri în 5 minute per adresă); 413 `PAYLOAD_TOO_LARGE` pentru corpurile de peste 64 KB către user-service; compatibil cu v2 | D; M de confirmat |

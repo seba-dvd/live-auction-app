@@ -35,7 +35,8 @@ public class ProblemDetailAuthHandlers implements ServerAuthenticationEntryPoint
         return write(exchange, HttpStatus.FORBIDDEN, "FORBIDDEN", "Nu ai dreptul să accesezi această resursă.");
     }
 
-    private static Mono<Void> write(ServerWebExchange exchange, HttpStatus status, String code, String detail) {
+    /** Also used by the filters that answer instead of a service. */
+    public static Mono<Void> write(ServerWebExchange exchange, HttpStatus status, String code, String detail) {
         ServerHttpResponse response = exchange.getResponse();
         response.setStatusCode(status);
         response.getHeaders().setContentType(MediaType.APPLICATION_PROBLEM_JSON);
