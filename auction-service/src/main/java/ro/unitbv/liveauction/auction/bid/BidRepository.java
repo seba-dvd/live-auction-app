@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface BidRepository extends JpaRepository<Bid, Long> {
 
     Page<Bid> findByAuctionId(Long auctionId, Pageable pageable);
+
+    Page<Bid> findByBidderUsername(String bidderUsername, Pageable pageable);
 }

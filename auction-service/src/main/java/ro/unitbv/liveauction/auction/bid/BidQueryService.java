@@ -29,6 +29,12 @@ public class BidQueryService {
                 .map(BidHistoryItem::of));
     }
 
+    @Transactional(readOnly = true)
+    public PagedModel<MyBidItem> mine(String bidderUsername, Pageable pageable) {
+        return new PagedModel<>(bidRepository.findByBidderUsername(bidderUsername, newestFirst(pageable))
+                .map(MyBidItem::of));
+    }
+
     /** The order is always newest first; a {@code sort} sent by the client is ignored. */
     private static Pageable newestFirst(Pageable pageable) {
         return PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE_SIZE),

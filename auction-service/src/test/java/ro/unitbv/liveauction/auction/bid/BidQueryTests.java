@@ -76,4 +76,20 @@ class BidQueryTests {
                 .andExpect(jsonPath("$.content").isEmpty())
                 .andExpect(jsonPath("$.page.totalElements").value(0));
     }
+
+    @Test
+    void mineListsOnlyTheBidsOfTheCallerNewestFirst() throws Exception {
+        mvc.perform(get("/api/bids/mine").header(BidController.USER_NAME, "ana.pop"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(3))
+                .andExpect(jsonPath("$.content[0].bidId").isNumber())
+                .andExpect(jsonPath("$.content[0].auctionId").value(43))
+                .andExpect(jsonPath("$.content[0].amount").value(900))
+                .andExpect(jsonPath("$.content[0].createdAt").value("2026-11-20T18:59:43.200Z"))
+                .andExpect(jsonPath("$.content[0].length()").value(4))
+                .andExpect(jsonPath("$.content[1].amount").value(170))
+                .andExpect(jsonPath("$.content[2].amount").value(150))
+                .andExpect(jsonPath("$.page.size").value(20))
+                .andExpect(jsonPath("$.page.totalElements").value(3));
+    }
 }
