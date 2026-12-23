@@ -15,7 +15,9 @@ GW -> BS : POST /api/bids\nX-User-Name: ana.pop
 activate BS
 group o singură metodă @Transactional, cu lock pe licitație
   BS -> ADB : SELECT ... FROM auctions\nWHERE id = ? FOR UPDATE
-  alt licitația nu e ACTIVE sau endTime ≤ acum
+  alt licitația nu există
+    BS --> GW : 404 AUCTION_NOT_FOUND
+  else licitația nu e ACTIVE sau endTime ≤ acum
     BS --> GW : 409 AUCTION_NOT_ACTIVE
   else licitantul este vânzătorul
     BS --> GW : 403 OWN_AUCTION
@@ -26,11 +28,14 @@ group o singură metodă @Transactional, cu lock pe licitație
   alt fonduri insuficiente
     US --> BS : 409 INSUFFICIENT_FUNDS
     BS --> GW : 409 INSUFFICIENT_FUNDS
+  else user-service nu răspunde (connect 2 s, read 5 s)
+    BS --> GW : 503 SERVICE_UNAVAILABLE
   end
   US --> BS : 200
   BS -> ADB : UPDATE auctions (currentPrice, lider, bidCount;\nanti-sniping: dacă au rămas < 30 s,\nendTime += 30 s, extensionCount++)\nINSERT bids
   opt liderul anterior e altul decât licitantul
-    BS -> US : WalletClient.release():\nDELETE /internal/wallet/reservations\n?username=liderAnterior&auctionId=42
+    BS -> US : WalletClient.release():\nDELETE /internal/wallet/reservations\n?username=liderAnterior&auctionId=42\n(la eșec doar se loghează)
+    BS -> BS : publică OutbidEvent
   end
   BS -> BS : publică BidPlacedEvent
 end
@@ -39,7 +44,7 @@ deactivate BS
 GW --> B : 201
 
 == după commit (@TransactionalEventListener AFTER_COMMIT) ==
-BS ->> LIVE : BidPlacedEvent
+BS ->> LIVE : BidPlacedEvent\nși OutbidEvent, dacă liderul s-a schimbat
 LIVE ->> B : /topic/auctions/{id}: BID_PLACED\n(către toți abonații)
 LIVE ->> P : /user/queue/notifications: OUTBID
 @enduml

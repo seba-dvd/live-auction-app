@@ -106,3 +106,35 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+
+  postman:
+    name: postman
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+
+      # Starts MySQL and the services the gateway depends on; the front-end is not needed here.
+      - name: Start the stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait --wait-timeout 300 api-gateway
+
+      # Only the folders whose endpoints exist. Add the auction-service folders here when they are ready.
+      # auctionId normally comes from "Create auction"; user-service accepts any id, so a fixed one is enough.
+      - name: Run the Postman collection
+        run: >
+          npx --yes newman@6.2.3 run postman/live-auction.postman_collection.json
+          -e postman/local.postman_environment.json
+          --env-var auctionId=900001
+          --folder "user-service (auth, users, wallet)"
+          --folder "internal API (direct ports)"
+
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --no-color --tail 300
