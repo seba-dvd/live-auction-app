@@ -1,8 +1,8 @@
 # ADR-003: Clienți REST (`RestClient` / `@HttpExchange`) și profilul `stub`
 
-- **Status:** Propus
+- **Status:** Acceptat
 - **Data:** 27.10.2026; actualizat 07.12.2026 prin [ADR-005](ADR-005-arhitectura-simplificata.md): singurul client între servicii este `WalletClient`
-- **Proprietar:** M (finalizează în S3, odată cu `WalletClient` din auction-service)
+- **Proprietar:** M; finalizat pe 23.12.2026, odată cu `WalletClient` din auction-service
 - **Aprobat de:** M
 
 ## Context
@@ -23,7 +23,7 @@ K și M trebuie să-și poată dezvolta și testa modulele **înainte** ca porto
 3. **`WebClient`** (reactiv).
    - (−) Aduce modelul reactiv în servicii care sunt MVC/blocante. Inutil aici.
 
-## Decizie (propusă)
+## Decizie
 
 **Opțiunea 1:**
 
