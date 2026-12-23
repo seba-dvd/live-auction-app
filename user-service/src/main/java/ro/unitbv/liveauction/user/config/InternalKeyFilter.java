@@ -8,7 +8,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import ro.unitbv.liveauction.user.controller.UserHeaders;
@@ -21,7 +25,14 @@ import ro.unitbv.liveauction.user.controller.UserHeaders;
  */
 public class InternalKeyFilter extends OncePerRequestFilter {
 
-    static final String INTERNAL_PATH = "/internal/";
+    private static final Logger log = LoggerFactory.getLogger(InternalKeyFilter.class);
+
+    /**
+     * Matches the decoded path, exactly like the controllers. Comparing the raw request URI would let
+     * {@code /%69nternal/**} reach them without a key.
+     */
+    private static final RequestMatcher INTERNAL_PATHS =
+            PathPatternRequestMatcher.withDefaults().matcher("/internal/**");
 
     private final byte[] expectedKey;
 
@@ -34,8 +45,7 @@ public class InternalKeyFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
-        return !path.startsWith(INTERNAL_PATH);
+        return !INTERNAL_PATHS.matches(request);
     }
 
     @Override
@@ -47,6 +57,8 @@ public class InternalKeyFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
+        log.warn("Rejected an internal call with a {} X-Internal-Key from {}", sent == null ? "missing" : "wrong",
+                request.getRemoteAddr());
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());

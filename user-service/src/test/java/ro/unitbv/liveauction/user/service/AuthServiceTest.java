@@ -22,6 +22,7 @@ import java.util.List;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -158,6 +159,15 @@ class AuthServiceTest {
         assertThat(wrongPassword.getCode()).isEqualTo(ErrorCode.INVALID_CREDENTIALS);
         assertThat(disabled.getCode()).isEqualTo(ErrorCode.INVALID_CREDENTIALS);
         assertThat(disabled.getMessage()).isEqualTo(wrongPassword.getMessage());
+    }
+
+    @Test
+    void aBrokenDatabaseIsNotReportedAsAWrongPassword() {
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new InternalAuthenticationServiceException("database down"));
+
+        assertThatThrownBy(() -> service.login(new LoginRequest("ana.pop", "parola-sigura-123")))
+                .isInstanceOf(InternalAuthenticationServiceException.class);
     }
 
     private static ApiException catchApi(Runnable call) {

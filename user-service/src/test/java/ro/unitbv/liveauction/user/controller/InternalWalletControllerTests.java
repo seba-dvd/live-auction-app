@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URI;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,6 +44,13 @@ class InternalWalletControllerTests {
     void aWrongInternalKeyIs401() throws Exception {
         mvc.perform(delete("/internal/wallet/reservations?username=a&auctionId=1")
                         .header(UserHeaders.INTERNAL_KEY, internalKey + "x"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INTERNAL_KEY_INVALID"));
+    }
+
+    @Test
+    void anEncodedInternalPathStillNeedsTheKey() throws Exception {
+        mvc.perform(delete(URI.create("/%69nternal/wallet/reservations?username=ana&auctionId=1")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INTERNAL_KEY_INVALID"));
     }
