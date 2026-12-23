@@ -16,9 +16,7 @@ spring:
                 - Path=/api/auth/**,/api/users/**,/api/wallet/**
               filters:
                 # These bodies are small JSON objects; without a limit, a few huge ones fill the service's memory.
-                - name: RequestSize
-                  args:
-                    maxSize: 64KB
+                - BodyLimit=64KB
             - id: auction-service
               uri: ${AUCTION_SERVICE_URL:http://localhost:8082}
               predicates:

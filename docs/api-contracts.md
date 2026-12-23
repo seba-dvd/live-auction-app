@@ -163,7 +163,7 @@ Creează, într-o singură tranzacție:
 { "username": "ana.pop", "email": "ana@example.com", "displayName": "Ana Pop", "roles": ["ROLE_USER"], "createdAt": "2026-11-12T09:15:02.123456Z" }
 ```
 
-**Erori:** 400 `VALIDATION_FAILED` · 409 `USERNAME_TAKEN` · 409 `EMAIL_TAKEN`
+**Erori:** 400 `VALIDATION_FAILED` · 409 `USERNAME_TAKEN` · 409 `EMAIL_TAKEN` · 429 `TOO_MANY_REQUESTS`
 
 ### 5.2 `POST /api/auth/login` (public)
 
@@ -182,7 +182,7 @@ Creează, într-o singură tranzacție:
 }
 ```
 
-**Erori:** 400 `VALIDATION_FAILED` · 401 `INVALID_CREDENTIALS` (același mesaj pentru utilizator inexistent, parolă greșită sau cont dezactivat)
+**Erori:** 400 `VALIDATION_FAILED` · 401 `INVALID_CREDENTIALS` (același mesaj pentru utilizator inexistent, parolă greșită sau cont dezactivat) · 429 `TOO_MANY_REQUESTS`
 
 ### 5.3 `GET /api/users/me` (JWT)
 
@@ -510,6 +510,7 @@ Responsabil: **R** (modulul `live` din auction-service).
 | `UNAUTHORIZED` | 401 | gateway | lipsește JWT-ul sau e invalid/expirat pe o rută protejată |
 | `FORBIDDEN` | 403 | gateway | autentificat, dar fără drept |
 | `TOO_MANY_REQUESTS` | 429 | gateway | prea multe încercări eșuate pe `POST /api/auth/**` de la aceeași adresă; header-ul `Retry-After` dă secundele rămase |
+| `PAYLOAD_TOO_LARGE` | 413 | gateway | corp de peste 64 KB pe rutele către user-service |
 | `INTERNAL_KEY_INVALID` | 401 | user (intern) | `X-Internal-Key` lipsă sau greșit |
 | `NOT_FOUND` | 404 | toate | rută inexistentă |
 | `SERVICE_UNAVAILABLE` | 503 | auction | user-service nu răspunde |

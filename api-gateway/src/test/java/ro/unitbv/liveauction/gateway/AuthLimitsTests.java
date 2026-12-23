@@ -76,8 +76,15 @@ class AuthLimitsTests {
     }
 
     @Test
-    void aHugeBodyIs413() throws Exception {
-        assertThat(post("login", 200, "203.0.113.5", "x".repeat(100_000)).statusCode()).isEqualTo(413);
+    void aHugeBodyIs413ProblemDetail() throws Exception {
+        HttpResponse<String> response = post("login", 200, "203.0.113.5", "x".repeat(64 * 1024 + 1));
+
+        assertThat(response.statusCode()).isEqualTo(413);
+        assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
+                type -> assertThat(type).startsWith("application/problem+json"));
+        assertThat(response.body()).contains("\"code\":\"PAYLOAD_TOO_LARGE\"", "\"status\":413",
+                "\"instance\":\"/api/auth/login\"");
+        assertThat(post("login", 200, "203.0.113.5", "x".repeat(64 * 1024)).statusCode()).isEqualTo(200);
     }
 
     private HttpResponse<String> post(String action, int answer, String client, String body) throws Exception {
