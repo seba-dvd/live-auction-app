@@ -35,7 +35,7 @@ package "auction" {
     - settlePending() : void
   }
   interface AuctionRepository <<interface>> {
-    + findForUpdate(id : Long) : Optional<Auction>
+    + findByIdForUpdate(id : Long) : Optional<Auction>
     + findDueToStart(now : Instant) : List<Auction>
     + findDueToEnd(now : Instant) : List<Auction>
   }
@@ -55,13 +55,15 @@ package "auction" {
 
 package "bid" {
   class BidController {
-    + placeBid(bidder : String, req : PlaceBidRequest) : ResponseEntity<BidPlacedResponse>
+    + placeBid(bidder : String, req : PlaceBidRequest) : ResponseEntity<PlaceBidResponse>
     + history(auctionId : long, pageable : Pageable) : PagedModel<BidHistoryItem>
     + mine(bidder : String, pageable : Pageable) : PagedModel<MyBidItem>
   }
   class BidService {
     - clock : Clock
-    + placeBid(bidder : String, req : PlaceBidRequest) : BidPlacedResponse
+    + placeBid(bidder : String, req : PlaceBidRequest) : PlaceBidResponse
+  }
+  class BidQueryService {
     + history(auctionId : long, pageable : Pageable) : PagedModel<BidHistoryItem>
     + mine(bidder : String, pageable : Pageable) : PagedModel<MyBidItem>
   }
@@ -77,8 +79,13 @@ package "bid" {
     + bidCount : int
     + endTime : Instant
     + extended : boolean
-    + previousLeader : String
-    + previousAmount : Long
+  }
+  class OutbidEvent <<record>> {
+    + username : String
+    + auctionId : Long
+    + title : String
+    + yourAmount : long
+    + newAmount : long
   }
 }
 
@@ -88,7 +95,24 @@ package "client" {
     + release(username : String, auctionId : long) : void
     + settle(req : SettlementRequest) : SettlementResult
   }
-  class HttpWalletClient {
+  class WalletClientConfig <<profil !stub>> {
+    ~ userServiceRestClient(baseUrl : String, internalKey : String, connectTimeout : Duration, readTimeout : Duration) : RestClient
+  }
+  class WalletException {
+    - code : String
+    + getCode() : String
+  }
+  class SettlementRequest <<record>> {
+    + auctionId : long
+    + winnerUsername : String
+    + sellerUsername : String
+    + amount : Long
+  }
+  class SettlementResult <<record>> {
+    + auctionId : long
+    + alreadySettled : boolean
+  }
+  class HttpWalletClient <<profil !stub>> {
     - restClient : RestClient
     + reserve(username : String, auctionId : long, amount : long) : void
     + release(username : String, auctionId : long) : void
@@ -96,6 +120,8 @@ package "client" {
   }
   class StubWalletClient <<profil stub>> {
     - balances : Map<String, Long>
+    - reservations : Map<Long, Map<String, Long>>
+    - settledAuctions : Set<Long>
     + reserve(username : String, auctionId : long, amount : long) : void
     + release(username : String, auctionId : long) : void
     + settle(req : SettlementRequest) : SettlementResult
@@ -117,6 +143,7 @@ package "live" {
     - clock : Clock
     + onAuctionStarted(event : AuctionStartedEvent) : void
     + onBidPlaced(event : BidPlacedEvent) : void
+    + onOutbid(event : OutbidEvent) : void
     + onAuctionEnded(event : AuctionEndedEvent) : void
   }
 }
@@ -131,16 +158,24 @@ AuctionLifecycleJob ..> AuctionStartedEvent : <<publică>>
 AuctionLifecycleJob ..> AuctionEndedEvent : <<publică>>
 
 BidController --> "1" BidService
+BidController --> "1" BidQueryService
+BidQueryService --> "1" BidRepository
 BidService --> "1" AuctionRepository : lock pe licitație
 BidService --> "1" BidRepository
 BidService --> "1" WalletClient
 BidService ..> BidPlacedEvent : <<publică>>
+BidService ..> OutbidEvent : <<publică>>
 
 HttpWalletClient ..|> WalletClient
 StubWalletClient ..|> WalletClient
+WalletClient ..> SettlementRequest
+WalletClient ..> SettlementResult
+WalletClient ..> WalletException : <<aruncă>>
+WalletClientConfig ..> HttpWalletClient : RestClient cu timeouts
 
 WebSocketConfig --> "1" JwtChannelInterceptor
 LiveEventPublisher ..> AuctionStartedEvent : <<ascultă>>
 LiveEventPublisher ..> BidPlacedEvent : <<ascultă>>
+LiveEventPublisher ..> OutbidEvent : <<ascultă>>
 LiveEventPublisher ..> AuctionEndedEvent : <<ascultă>>
 @enduml
