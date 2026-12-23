@@ -535,5 +535,5 @@ Responsabil: **R** (modulul `live` din auction-service).
 | Versiune | Data | Modificare | Aprobat |
 |---|---|---|---|
 | v1 | 27.10.2026 | Versiunea inițială (bootstrap): 5 microservicii | M |
-| v2 | 07.12.2026 | Arhitectura simplificată ([ADR-005](decisions/ADR-005-arhitectura-simplificata.md)): user-service + auction-service; `username` ca identitate (`users` + `authorities`), doar `X-User-Name`; API-ul intern se reduce la portofel; WebSocket servit de auction-service; login cu `username` | D (PM); M de confirmat |
-| v2.1 | 17.12.2026 | §8.1: erorile decontării (400, 404, 409), compatibil cu v2 | D; M de confirmat |
+| v2 | 07.12.2026 | Arhitectura simplificată ([ADR-005](decisions/ADR-005-arhitectura-simplificata.md)): user-service + auction-service; `username` ca identitate (`users` + `authorities`), doar `X-User-Name`; API-ul intern se reduce la portofel; WebSocket servit de auction-service; login cu `username` | D (PM); M |
+| v2.1 | 17.12.2026 | §8.1: erorile decontării (400, 404, 409), compatibil cu v2 | D; M |
