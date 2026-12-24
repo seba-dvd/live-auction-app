@@ -2,7 +2,24 @@
 
 Platformă de licitații live cu **monede virtuale**, realizată la disciplina **Proiect de Software pentru Telecomunicații**: Universitatea Transilvania din Brașov, Facultatea de Inginerie Electrică și Știința Calculatoarelor, anul universitar 2026–2027. Coordonatorul proiectului este Ș.L. Dr. Ing. Horia Modran. Echipa are 5 membri și lucrează după metodologia Agile/Scrum.
 
+## Stadiu
+
+Proiectul este în lucru. Starea codului din `develop` la 24.12.2026:
+
+| Componentă | Gata | În lucru |
+|---|---|---|
+| **Cont și portofel** (`user-service`) | înregistrare, autentificare JWT, profil, portofel, alimentare demo, rezervarea fondurilor și decontări | |
+| **API gateway** | rutare, validare JWT, antetele de identitate | |
+| **Licitații** (`auction-service`) | schema bazei de date | creare, listare, fotografii, pornire și închidere automată |
+| **Oferte** (`auction-service`) | istoricul ofertelor și „ofertele mele”, clientul pentru portofel | plasarea ofertelor, anti-sniping |
+| **Actualizări live** (`auction-service`) | conexiunea WebSocket/STOMP | evenimentele live și notificările private |
+| **Interfața web** (`frontend`) | rutele și structura paginilor | conținutul paginilor și legătura cu API-ul |
+
+Task-urile rămase sunt în [issues](https://github.com/seba-dvd/live-auction-app/issues).
+
 ## Ce face aplicația
+
+Funcționalitățile versiunii finale (ce merge deja este în [Stadiu](#stadiu)):
 
 - **Cont și portofel:** înregistrare și autentificare cu JWT. Portofelul primește 1000 de monede bonus la înregistrare și poate fi alimentat demo.
 - **Creare licitație:** titlu, descriere, până la 5 fotografii, preț de pornire, increment minim, dată de început și de sfârșit.
