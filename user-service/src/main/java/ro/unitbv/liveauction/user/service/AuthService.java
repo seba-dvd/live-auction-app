@@ -4,8 +4,11 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -35,6 +38,8 @@ import ro.unitbv.liveauction.user.repository.WalletTransactionRepository;
 /** Account creation and login (docs/api-contracts.md §5.1–5.2). */
 @Service
 public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final UserRepository userRepository;
     private final UserProfileRepository profileRepository;
@@ -99,18 +104,21 @@ public class AuthService {
     /**
      * Checks the credentials with the {@code DaoAuthenticationProvider} over {@code JdbcUserDetailsManager} and
      * issues a JWT. Unknown user, wrong password and disabled account all give the same 401, so the answer does not
-     * reveal which usernames exist.
+     * reveal which usernames exist. A failure of the login itself (such as the database being down) is not a 401: it
+     * goes on and becomes a 500.
      */
     public LoginResponse login(LoginRequest request) {
         if (request.password().getBytes(StandardCharsets.UTF_8).length > Validation.PASSWORD_MAX_BYTES) {
-            throw invalidCredentials();
+            throw loginFailed(request.username());
         }
         Authentication authentication;
         try {
             authentication = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password()));
+        } catch (AuthenticationServiceException ex) {
+            throw ex;
         } catch (AuthenticationException ex) {
-            throw invalidCredentials();
+            throw loginFailed(request.username());
         }
         // The name comes from the users row, so the token always carries the stored spelling of the username.
         String username = authentication.getName();
@@ -121,7 +129,12 @@ public class AuthService {
         return new LoginResponse(token.value(), "Bearer", token.expiresInSeconds(), user);
     }
 
-    private static ApiException invalidCredentials() {
+    /**
+     * Only a well-formed username is logged: anything else could forge log lines, or be a password typed in the wrong
+     * field.
+     */
+    private static ApiException loginFailed(String username) {
+        log.warn("Failed login for {}", username.matches(Validation.USERNAME_REGEX) ? username : "<invalid username>");
         return new ApiException(ErrorCode.INVALID_CREDENTIALS, "Username sau parolă greșită.");
     }
 }
