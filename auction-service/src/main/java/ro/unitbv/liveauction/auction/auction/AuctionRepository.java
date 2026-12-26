@@ -3,12 +3,16 @@ package ro.unitbv.liveauction.auction.auction;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface AuctionRepository extends JpaRepository<Auction, Long> {
+
+    Page<Auction> findBySellerUsername(String sellerUsername, Pageable pageable);
 
     /**
      * {@code SELECT ... FOR UPDATE}: the row stays locked until the transaction ends, so the bids and the closing of

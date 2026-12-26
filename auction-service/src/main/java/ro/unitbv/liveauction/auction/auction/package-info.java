@@ -11,7 +11,7 @@
  *   <li>events {@code AuctionStartedEvent}, {@code AuctionEndedEvent}, published in the transaction and sent by the
  *       {@code live} module after commit.</li>
  * </ul>
- * TODO(K): the service, controller, photos and lifecycle job (K-S3-03 to K-S3-06), according to docs/team/K.md,
+ * TODO(K): the public list and details, photos and lifecycle job (K-S3-04 to K-S3-06), according to docs/team/K.md,
  * docs/api-contracts.md §6 and docs/uml/class-auction-service.puml.
  */
 package ro.unitbv.liveauction.auction.auction;

@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -95,6 +96,7 @@ public class Auction {
 
     @OneToMany(mappedBy = "auction", cascade = CascadeType.ALL)
     @OrderBy("position")
+    @BatchSize(size = 50)                  // the lists read the main photo of a whole page in one query
     private List<AuctionPhoto> photos = new ArrayList<>();
 
     protected Auction() { }                // required by JPA
